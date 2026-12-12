@@ -204,9 +204,9 @@ export function BulkSms() {
         {STEPS.map((stepLabel, stepIndex) => (
           <li key={stepLabel} aria-current={stepIndex === step ? "step" : undefined}>
             <div className={`h-1 rounded-full transition-colors ${stepIndex <= step ? "bg-brand-600" : "bg-navy-200"}`} />
-            <p className={`mt-2.5 flex items-center gap-1.5 text-[13px] font-medium ${stepIndex === step ? "text-navy-900" : stepIndex < step ? "text-brand-700" : "text-navy-400"}`}>
+            <p className={`mt-2.5 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium ${stepIndex === step ? "flex" : "hidden sm:flex"} ${stepIndex === step ? "text-navy-900" : stepIndex < step ? "text-brand-700" : "text-navy-400"}`}>
               {stepIndex < step ? <CheckCircle2 size={14} /> : <span className="tabular">{stepIndex + 1}.</span>}
-              <span className={stepIndex === step ? "" : "hidden sm:inline"}>{stepLabel}</span>
+              <span>{stepLabel}</span>
             </p>
           </li>
         ))}
@@ -224,9 +224,9 @@ export function BulkSms() {
                       <div className="flex items-center gap-3">
                         <input type="checkbox" checked={groups.includes(g.id)} onChange={() => toggle(g.id)} className="h-4 w-4 rounded border-line-strong accent-brand-600" />
                         <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-navy-600"><Users2 size={16} /></span>
-                        <div><p className="text-sm font-medium text-navy-900">{g.name}</p><p className="text-[12.5px] text-navy-500">Updated {relTime(g.updated)}</p></div>
+                        <div className="min-w-0"><p className="truncate text-sm font-medium text-navy-900">{g.name}</p><p className="text-[12.5px] text-navy-500">Updated {relTime(g.updated)}</p></div>
                       </div>
-                      <span className="text-sm font-semibold text-navy-900 tabular">{fmtInt(g.count)} <span className="font-normal text-navy-500">contacts</span></span>
+                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-navy-900 tabular">{fmtInt(g.count)} <span className="hidden font-normal text-navy-500 sm:inline">contacts</span></span>
                     </label>
                   ))}
                 </div>

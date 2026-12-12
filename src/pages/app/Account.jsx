@@ -33,13 +33,13 @@ export function Profile() {
     <>
       <PageHeader title="Profile" subtitle="Your personal details and how colleagues see you." />
       <SettingsSection title="Photo" description="Shown next to your name in the team list and activity log.">
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-night font-display text-xl font-semibold text-gold-300">{ORG.user.initials}</span>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-navy-900">{profileForm.name}</p>
-            <p className="mt-0.5 flex items-center gap-2 text-[13px] text-navy-500">{profileForm.role}<Badge tone="green">Verified</Badge></p>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-navy-500">{profileForm.role}<Badge tone="green">Verified</Badge></p>
           </div>
-          <Button variant="outline" size="sm" icon={Camera} onClick={() => toast.info("Photo upload (demo)")}>Change photo</Button>
+          <Button variant="outline" size="sm" icon={Camera} className="max-sm:w-full" onClick={() => toast.info("Photo upload (demo)")}>Change photo</Button>
         </div>
       </SettingsSection>
       <SettingsSection title="Personal information" description="We use your email for sign-in and account notices."

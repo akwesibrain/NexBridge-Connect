@@ -249,18 +249,18 @@ export function ApiDocs() {
       <PageHeader title="API documentation" subtitle="Reference and examples for the Nexbridge Connect API." />
       {DEMO_NOTE}
       <div className="grid gap-5 lg:grid-cols-4">
-        <nav aria-label="API reference" className="h-fit lg:sticky lg:top-24 lg:col-span-1">
-          <p className="mb-2 px-3 text-[12.5px] font-medium text-navy-500">Reference</p>
+        <nav aria-label="API reference" className="nb-scroll -mx-4 flex h-fit gap-1 overflow-x-auto px-4 pb-1 lg:sticky lg:top-24 lg:col-span-1 lg:mx-0 lg:block lg:overflow-visible lg:px-0 lg:pb-0">
+          <p className="mb-2 hidden px-3 text-[12.5px] font-medium text-navy-500 lg:block">Reference</p>
           {[["auth", "Authentication"], ["send", "Send SMS"], ["bulk", "Send bulk SMS"], ["status", "Delivery status"], ["balance", "Check balance"], ["errors", "Error codes"]].map(([sectionId, sectionLabel]) => (
             <button key={sectionId} onClick={() => setSection(sectionId)} aria-current={section === sectionId ? "page" : undefined}
-              className={`relative block w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition ${section === sectionId ? "bg-white text-navy-900 shadow-card ring-1 ring-line" : "text-navy-600 hover:bg-surface-sunken hover:text-navy-900"}`}>
-              {section === sectionId && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-gold-400" />}
+              className={`relative block shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition lg:w-full ${section === sectionId ? "bg-white text-navy-900 shadow-card ring-1 ring-line" : "text-navy-600 hover:bg-surface-sunken hover:text-navy-900"}`}>
+              {section === sectionId && <span className="absolute inset-y-2 left-0 hidden w-0.5 rounded-full bg-gold-400 lg:block" />}
               {sectionLabel}
             </button>
           ))}
         </nav>
 
-        <div className="space-y-5 lg:col-span-3">
+        <div className="min-w-0 space-y-5 lg:col-span-3">
           {section === "auth" && (
             <Card><CardHeader title="Authentication" /><CardBody className="space-y-3 text-sm text-navy-700">
               <p>Authenticate every request with your secret API key in the <code className="rounded bg-surface-sunken px-1 py-0.5 font-mono text-xs">Authorization</code> header as a Bearer token.</p>
@@ -287,14 +287,14 @@ export function ApiDocs() {
                         ? [["to", "string", "Recipient in E.164 format"], ["from", "string", "Approved sender ID"], ["message", "string", "Message body"], ["unicode", "boolean", "Optional. Force Unicode encoding"]]
                         : [["to", "array", "Array of recipient numbers"], ["groups", "array", "Optional contact group IDs"], ["from", "string", "Approved sender ID"], ["message", "string", "Supports {variables}"]]
                       ).map(([f, t, d]) => (
-                        <tr key={f}><td className="py-2.5 font-mono text-xs font-medium text-brand-700">{f}</td><td className="font-mono text-xs text-navy-500">{t}</td><td className="text-navy-700">{d}</td></tr>
+                        <tr key={f}><td className="py-2.5 pr-4 font-mono text-xs font-medium text-brand-700">{f}</td><td className="pr-4 font-mono text-xs text-navy-500">{t}</td><td className="text-navy-700">{d}</td></tr>
                       ))}
                     </tbody>
                   </table>
                 </CardBody>
               </Card>
               <Card>
-                <CardHeader title="Example request" action={
+                <CardHeader title="Request" action={
                   <div className="flex gap-1">{Object.keys(SNIPPETS).map((l) => (
                     <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${lang === l ? "bg-night text-white" : "text-navy-600 hover:bg-surface-sunken"}`}>{l}</button>
                   ))}</div>} />
@@ -304,7 +304,7 @@ export function ApiDocs() {
                 </div>
               </Card>
               <Card>
-                <CardHeader title="Example response" action={<StatusCode code="200" />} />
+                <CardHeader title="Response" action={<StatusCode code="200" />} />
                 <CodeBlock className="rounded-b-2xl">{`{
   "status": "success",
   "message_id": "msg_a91f3c22",
