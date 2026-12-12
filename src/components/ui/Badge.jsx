@@ -1,21 +1,27 @@
 import { cn } from "../../lib/cn";
-const tones = {
-  gray: "bg-surface-sunken text-navy-800 ring-[#efe7dd]",
-  blue: "bg-brand-50 text-brand-700 ring-brand-200",
-  green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  amber: "bg-amber-50 text-amber-700 ring-amber-200",
-  red: "bg-red-50 text-red-700 ring-red-200",
-  navy: "bg-navy-50 text-navy-700 ring-navy-200",
+
+const TONE_CLASSES = {
+  gray: { pill: "bg-navy-50 text-navy-700 ring-navy-200/70", dot: "bg-navy-400" },
+  blue: { pill: "bg-brand-50 text-brand-700 ring-brand-200/70", dot: "bg-brand-500" },
+  green: { pill: "bg-emerald-50 text-emerald-800 ring-emerald-200/70", dot: "bg-emerald-500" },
+  amber: { pill: "bg-amber-50 text-amber-800 ring-amber-200/70", dot: "bg-amber-500" },
+  red: { pill: "bg-red-50 text-red-700 ring-red-200/70", dot: "bg-red-500" },
+  navy: { pill: "bg-navy-900 text-white ring-navy-900", dot: "bg-gold-400" },
+  gold: { pill: "bg-gold-50 text-gold-700 ring-gold-200/80", dot: "bg-gold-400" },
 };
+
 export const statusTone = {
   delivered: "green", approved: "green", active: "green", completed: "green", success: "green", paid: "green",
-  pending: "amber", scheduled: "amber", processing: "amber", queued: "amber", draft: "gray",
+  pending: "amber", scheduled: "amber", processing: "amber", queued: "amber", sending: "amber", draft: "gray",
   failed: "red", rejected: "red", cancelled: "red", revoked: "red", suspended: "red",
 };
-export default function Badge({ tone, status, children, className }) {
-  const t = tone || statusTone[String(status || children).toLowerCase()] || "gray";
+
+export default function Badge({ tone, status, children, className, dot = true }) {
+  const resolvedTone = tone || statusTone[String(status || children).toLowerCase()] || "gray";
+  const toneClasses = TONE_CLASSES[resolvedTone];
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset", tones[t], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset", toneClasses.pill, className)}>
+      {dot && <span className={cn("h-1.5 w-1.5 rounded-full", toneClasses.dot)} aria-hidden="true" />}
       {children || status}
     </span>
   );

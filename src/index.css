@@ -6,48 +6,73 @@
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: #fdfbf8;
-  color: #241f26;
-  font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  background: #f5f6f4;
+  color: #121c1b;
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
-::selection { background: #ffd8c4; }
+::selection { background: #f5d488; color: #121c1b; }
 
-h1, h2, h3, .font-display { font-family: "Baloo 2", "Hanken Grotesk", sans-serif; }
+h1, h2, h3, .font-display {
+  font-family: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+.font-mono, code, pre { font-feature-settings: "zero" 0, "tnum" 1; }
+.tabular { font-variant-numeric: tabular-nums; }
 
-/* Thin, warm scrollbars for dashboard surfaces */
+/* Visible, consistent keyboard focus everywhere */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #178671;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.on-night :where(a, button):focus-visible { outline-color: #f0bd52; }
+
+/* Thin scrollbars for dashboard surfaces */
 .nb-scroll::-webkit-scrollbar { width: 9px; height: 9px; }
-.nb-scroll::-webkit-scrollbar-thumb { background: #e0d6ca; border-radius: 9px; }
+.nb-scroll::-webkit-scrollbar-thumb { background: #cfd5d2; border-radius: 9px; border: 2px solid transparent; background-clip: padding-box; }
 .nb-scroll::-webkit-scrollbar-track { background: transparent; }
+.nb-scroll-night::-webkit-scrollbar { width: 8px; }
+.nb-scroll-night::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
+.nb-scroll-night::-webkit-scrollbar-track { background: transparent; }
 
 @layer components {
   .nb-input {
-    @apply w-full rounded-[11px] border border-[#e0d8cf] bg-white px-3 py-2 text-sm text-navy-900
-           placeholder:text-navy-400 shadow-sm transition
-           focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+    @apply h-10 w-full rounded-lg border border-line-strong bg-white px-3 text-sm text-navy-900
+           placeholder:text-navy-400 shadow-[0_1px_0_rgba(16,28,26,.03)] transition
+           hover:border-navy-300
+           focus:border-brand-500 focus:outline-none focus:ring-[3px] focus:ring-brand-500/15;
   }
-  .nb-label { @apply mb-1.5 block text-sm font-medium text-navy-800; }
-  .nb-card { @apply rounded-2xl border border-[#efe7dd] bg-white shadow-card; }
+  textarea.nb-input { @apply h-auto py-2.5; }
+  .nb-label { @apply mb-1.5 block text-[13px] font-medium text-navy-800; }
+  .nb-card { @apply rounded-2xl border border-line bg-white shadow-card; }
 }
 
-/* Loading: warm skeleton shimmer */
-@keyframes nb-shimmer { 100% { transform: translateX(100%); } }
-.nb-skel {
-  position: relative; overflow: hidden; background: #ece3d7; border-radius: 8px;
+/* Night surfaces: a faint signal-grid texture that says "network map" */
+.nb-night {
+  background-color: #071d1a;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 78% 40%, rgba(23,134,113,.28), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 0);
+  background-size: 100% 100%, 22px 22px;
 }
+
+/* Loading: cool skeleton shimmer */
+@keyframes nb-shimmer { 100% { transform: translateX(100%); } }
+.nb-skel { position: relative; overflow: hidden; background: #e8ebe9; border-radius: 8px; }
 .nb-skel::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
   animation: nb-shimmer 1.5s infinite;
 }
-/* Route progress bar */
-@keyframes nb-indeterminate { 0% { left: -40%; } 100% { left: 100%; } }
 @media (prefers-reduced-motion: reduce) {
   .nb-skel::after { animation: none; display: none; }
   .nb-bar-fill { transition: none !important; }
-  .nb-bar-indet { animation: none !important; }
 }
 
 /* Live status ping (reduced-motion safe) */
@@ -55,34 +80,43 @@ h1, h2, h3, .font-display { font-family: "Baloo 2", "Hanken Grotesk", sans-serif
 .nb-ping { animation: nb-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .nb-ping { animation: none; } }
 
+/* Popover / modal entrance — answers a user action, so it is allowed */
+@keyframes nb-pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+.nb-pop-in { animation: nb-pop-in .16s ease-out both; transform-origin: top right; }
+@media (prefers-reduced-motion: reduce) { .nb-pop-in { animation: none; } }
+
 /* Boot splash reused on client-side entry to landing/login.
-   Keyframes (bootPulse/bootFlow/bootNode/bootBar) are defined globally in index.html. */
+   Keyframes (bootFlow/bootNode/bootBar) are defined globally in index.html. */
 .nb-splash {
   position: fixed; inset: 0; z-index: 9998;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  background: #fdfbf8; transition: opacity .45s ease;
-  font-family: "Baloo 2", ui-sans-serif, system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  background: #071d1a; transition: opacity .45s ease;
+  font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
 }
 .nb-splash.is-hiding { opacity: 0; pointer-events: none; }
-.nb-splash .m { animation: bootPulse 2.4s ease-in-out infinite; }
-.nb-splash .arc { stroke-dasharray: 5 7; animation: bootFlow 1.3s linear infinite; }
-.nb-splash .arc2 { animation-delay: .35s; }
-.nb-splash .src { animation: bootNode 2.4s ease-in-out infinite; transform-origin: 15px 24px; }
-.nb-splash .word { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: #241f26; }
-.nb-splash .word b { color: #b8431f; }
-.nb-splash .bar { position: relative; width: 168px; height: 3px; border-radius: 3px; overflow: hidden; background: #efe3d7; }
-.nb-splash .bar i { position: absolute; top: 0; height: 100%; width: 42%; border-radius: 3px;
-  background: linear-gradient(90deg, #ffb59a, #ef6a43); animation: bootBar 1.25s cubic-bezier(.65,.1,.35,.9) infinite; }
+.nb-splash .arc { stroke-dasharray: 4 6; animation: bootFlow 1.2s linear infinite; }
+.nb-splash .arc2 { animation-delay: .2s; }
+.nb-splash .arc3 { animation-delay: .4s; }
+.nb-splash .src { animation: bootNode 2s ease-in-out infinite; transform-origin: 14px 24px; }
+.nb-splash .word { font-size: 19px; font-weight: 650; letter-spacing: -.02em; color: #fff; }
+.nb-splash .word span { font-weight: 400; color: rgba(255,255,255,.6); }
+.nb-splash .bar { position: relative; width: 140px; height: 2px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,.1); }
+.nb-splash .bar i { position: absolute; top: 0; height: 100%; width: 40%; border-radius: 2px;
+  background: #e9a52c; animation: bootBar 1.2s cubic-bezier(.65,.1,.35,.9) infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .nb-splash .m, .nb-splash .arc, .nb-splash .src, .nb-splash .bar i { animation: none; }
+  .nb-splash .arc, .nb-splash .src, .nb-splash .bar i { animation: none; }
   .nb-splash .bar i { left: 0; width: 100%; }
 }
 
-/* Signature: daybreak delta flow */
-@keyframes nb-roll { from { transform: translateY(-88%); } to { transform: translateY(0); } }
+/* Signature: signal delta */
 @keyframes nb-draw { to { stroke-dashoffset: 0; } }
+@keyframes nb-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.nb-rise { animation: nb-rise .7s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
   .nb-pulse { display: none; }
-  .nb-roll b { animation: none !important; }
+  .nb-rise { animation: none; }
   .nb-draw { stroke-dashoffset: 0 !important; animation: none !important; }
 }
+
+/* A card body with no header above it needs its own top padding */
+.nb-card > .nb-card-body:first-child { padding-top: 1.25rem; }

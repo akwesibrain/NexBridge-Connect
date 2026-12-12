@@ -41,7 +41,7 @@ export function Developers() {
         <div className="space-y-5 lg:col-span-2">
           <Card>
             <CardHeader title="API status" subtitle="Demonstration only" action={<Badge tone="green">Operational</Badge>} />
-            <div className="divide-y divide-[#f6f1ea]">
+            <div className="divide-y divide-[#f1f3f1]">
               {[["SMS API", "Operational"], ["Delivery webhooks", "Operational"], ["Dashboard API", "Operational"], ["Reporting", "Degraded"]].map(([n, s]) => (
                 <div key={n} className="flex items-center justify-between px-5 py-3">
                   <span className="text-sm font-medium text-navy-900">{n}</span>
@@ -52,7 +52,7 @@ export function Developers() {
           </Card>
           <Card>
             <CardHeader title="Recent API activity" action={<Button as={Link} to="/app/api-logs" size="sm" variant="ghost">View logs</Button>} />
-            <div className="divide-y divide-[#f6f1ea]">
+            <div className="divide-y divide-[#f1f3f1]">
               {API_LOGS.slice(0, 5).map((l) => (
                 <div key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                   <Badge tone={l.method === "GET" ? "navy" : "blue"}>{l.method}</Badge>
@@ -122,7 +122,7 @@ export function ApiKeys() {
         {created ? (
           <div className="space-y-3">
             <p className="text-sm text-navy-700">Copy your secret key now. For security it won&apos;t be shown again.</p>
-            <div className="flex items-center gap-2 rounded-lg border border-[#efe7dd] bg-surface-muted p-3">
+            <div className="flex items-center gap-2 rounded-lg border border-[#e5e8e6] bg-surface-muted p-3">
               <code className="flex-1 break-all font-mono text-xs text-navy-900">{reveal ? created : created.replace(/.(?=.{4})/g, "•")}</code>
               <button aria-label="Toggle visibility" onClick={() => setReveal((r) => !r)} className="text-navy-500 hover:text-navy-700">{reveal ? <EyeOff size={16} /> : <Eye size={16} />}</button>
               <button aria-label="Copy key" onClick={() => { navigator.clipboard?.writeText(created); toast.success("Copied"); }} className="text-navy-500 hover:text-navy-700"><Copy size={16} /></button>
@@ -245,8 +245,8 @@ export function ApiDocs() {
                       : "Send the same message to many recipients or contact groups in one request."}
                   </p>
                   <table className="w-full text-left text-sm">
-                    <thead><tr className="border-b border-[#f3ece3] text-xs uppercase text-navy-500"><th className="py-2">Field</th><th>Type</th><th>Description</th></tr></thead>
-                    <tbody className="divide-y divide-[#f6f1ea]">
+                    <thead><tr className="border-b border-[#eef0ee] text-[12.5px] font-medium text-navy-500"><th className="py-2">Field</th><th>Type</th><th>Description</th></tr></thead>
+                    <tbody className="divide-y divide-[#f1f3f1]">
                       {(section === "send"
                         ? [["to", "string", "Recipient in E.164 format"], ["from", "string", "Approved sender ID"], ["message", "string", "Message body"], ["unicode", "boolean", "Optional. Force Unicode encoding"]]
                         : [["to", "array", "Array of recipient numbers"], ["groups", "array", "Optional contact group IDs"], ["from", "string", "Approved sender ID"], ["message", "string", "Supports {variables}"]]
@@ -302,7 +302,7 @@ export function ApiDocs() {
 
           {section === "errors" && (
             <Card><CardHeader title="Error codes" subtitle="Standard HTTP status codes" />
-              <div className="divide-y divide-[#f6f1ea]">
+              <div className="divide-y divide-[#f1f3f1]">
                 {ERRORS.map(([code, name, desc]) => (
                   <div key={code} className="flex items-center gap-4 px-5 py-3">
                     <Badge tone={+code < 300 ? "green" : +code < 500 ? "amber" : "red"} className="font-mono">{code}</Badge>
