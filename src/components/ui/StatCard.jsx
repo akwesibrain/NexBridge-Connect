@@ -1,29 +1,62 @@
+import { createContext, useContext } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { Card } from "./Card";
 
 const ICON_TONE_CLASSES = {
-  brand: "text-brand-600", green: "text-emerald-600", amber: "text-amber-600", red: "text-red-600", navy: "text-navy-700",
+  brand: "text-brand-600", green: "text-emerald-600", amber: "text-amber-600", red: "text-red-600", navy: "text-navy-500",
 };
 
-export default function StatCard({ label, value, icon: Icon, trend, tone = "brand", hint }) {
+// Inside a StatGroup, each StatCard renders as one cell of a shared strip
+// instead of a separate floating card.
+const StatGroupContext = createContext(false);
+
+const COLUMN_CLASSES = {
+  2: "grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-2 lg:grid-cols-4",
+  5: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
+  6: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
+};
+
+export function StatGroup({ columns = 4, className, children }) {
+  return (
+    <StatGroupContext.Provider value={true}>
+      <div className={cn("overflow-hidden rounded-2xl border border-line bg-line shadow-card", className)}>
+        <div className={cn("grid gap-px", COLUMN_CLASSES[columns])}>{children}</div>
+      </div>
+    </StatGroupContext.Provider>
+  );
+}
+
+function StatContent({ label, value, icon: Icon, trend, tone, hint }) {
   const isTrendingUp = (trend ?? 0) >= 0;
   return (
-    <Card className="p-5">
-      <div className="flex items-center gap-2 text-[13px] font-medium text-navy-600">
+    <>
+      <div className="flex items-center gap-2 text-[13px] font-medium text-navy-500">
         {Icon && <Icon size={15} strokeWidth={2} className={ICON_TONE_CLASSES[tone]} />}
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-3 font-display text-[28px] font-semibold leading-none tracking-display text-navy-900 tabular">{value}</div>
-      <div className="mt-2.5 flex items-center gap-1.5 text-xs">
-        {trend != null && (
-          <span className={cn("inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-semibold",
-            isTrendingUp ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700")}>
-            {isTrendingUp ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{Math.abs(trend)}%
-          </span>
-        )}
-        {hint && <span className="text-navy-500">{hint}</span>}
-      </div>
-    </Card>
+      <div className="mt-2.5 truncate font-display text-[26px] font-semibold leading-none tracking-display text-navy-900 tabular first-letter:uppercase">{value}</div>
+      {(trend != null || hint) && (
+        <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+          {trend != null && (
+            <span className={cn("inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-semibold",
+              isTrendingUp ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700")}>
+              {isTrendingUp ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{Math.abs(trend)}%
+            </span>
+          )}
+          {hint && <span className="text-navy-500">{hint}</span>}
+        </div>
+      )}
+    </>
   );
+}
+
+export default function StatCard({ tone = "brand", ...statProps }) {
+  const isInsideGroup = useContext(StatGroupContext);
+  if (isInsideGroup) {
+    return <div className="min-w-0 bg-white px-5 py-4"><StatContent tone={tone} {...statProps} /></div>;
+  }
+  return <Card className="p-5"><StatContent tone={tone} {...statProps} /></Card>;
 }

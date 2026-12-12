@@ -76,7 +76,7 @@ export default function DataTable({
           <tbody>
             {isLoading
               ? Array.from({ length: pageSize }).map((_, i) => (
-                  <tr key={`sk-${i}`} className="border-b border-[#f1f3f1] last:border-0">
+                  <tr key={`sk-${i}`} className="border-b border-line-soft last:border-0">
                     {columns.map((c, ci) => (
                       <td key={c.key} className={cn(dense ? "px-4 py-2.5" : "px-4 py-[14px]", c.align === "right" && "text-right")}>
                         <Skeleton className={cn("h-3.5", ci === 0 ? "w-3/5" : c.align === "right" ? "ml-auto w-10" : "w-4/5")} />
