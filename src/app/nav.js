@@ -43,8 +43,8 @@ export const CUSTOMER_NAV = [
     { to: "/app/templates", label: "Templates", icon: FileText },
   ]},
   { group: "Contacts", defaultOpen: false, items: [
-    { to: "/app/contacts", label: "All Contacts", icon: Contact },
-    { to: "/app/groups", label: "Contact Groups", icon: Users2 },
+    { to: "/app/contacts", label: "All contacts", icon: Contact },
+    { to: "/app/groups", label: "Contact groups", icon: Users2 },
     { to: "/app/import", label: "Import", icon: Upload },
     { to: "/app/export", label: "Export", icon: Download },
   ]},
@@ -52,14 +52,14 @@ export const CUSTOMER_NAV = [
     { to: "/app/senders", label: "Sender IDs", icon: IdCard },
   ]},
   { group: "Analytics", defaultOpen: false, items: [
-    { to: "/app/reports", label: "Delivery Reports", icon: BarChart3 },
-    { to: "/app/history", label: "Message History", icon: History },
-    { to: "/app/campaign-analytics", label: "Campaign Analytics", icon: LineChart },
+    { to: "/app/reports", label: "Delivery reports", icon: BarChart3 },
+    { to: "/app/history", label: "Message history", icon: History },
+    { to: "/app/campaign-analytics", label: "Campaign analytics", icon: LineChart },
   ]},
   { group: "Account", defaultOpen: false, items: [
     { to: "/app/profile", label: "Profile", icon: User },
     { to: "/app/organization", label: "Organization", icon: Building2 },
-    { to: "/app/team", label: "Team Members", icon: Users2 },
+    { to: "/app/team", label: "Team", icon: Users2 },
     { to: "/app/notifications", label: "Notifications", icon: Bell },
     { to: "/app/security", label: "Security", icon: Lock },
   ]},
@@ -69,8 +69,8 @@ export const ADMIN_NAV = [
   { group: "Administration", defaultOpen: true, items: [
     { to: "/admin", label: "Overview", icon: Gauge, end: true },
     { to: "/admin/customers", label: "Customers", icon: Users2 },
-    { to: "/admin/pricing", label: "SMS Pricing", icon: DollarSign },
-    { to: "/admin/credits", label: "Credit Management", icon: Wallet },
+    { to: "/admin/pricing", label: "SMS pricing", icon: DollarSign },
+    { to: "/admin/credits", label: "Credits", icon: Wallet },
     { to: "/admin/senders", label: "Sender IDs", icon: BadgeCheck },
   ]},
   { group: "Reseller", defaultOpen: true, items: [
@@ -81,12 +81,12 @@ export const ADMIN_NAV = [
   { group: "Monitoring", defaultOpen: false, items: [
     { to: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
     { to: "/admin/transactions", label: "Transactions", icon: Receipt },
-    { to: "/admin/api", label: "API Monitoring", icon: Activity },
+    { to: "/admin/api", label: "API monitoring", icon: Activity },
   ]},
   { group: "System", defaultOpen: false, items: [
     { to: "/admin/config", label: "Configuration", icon: SlidersHorizontal },
-    { to: "/admin/users", label: "Admin Users", icon: UserCog },
-    { to: "/admin/audit", label: "Audit Logs", icon: ShieldAlert },
+    { to: "/admin/users", label: "Admin users", icon: UserCog },
+    { to: "/admin/audit", label: "Audit log", icon: ShieldAlert },
   ]},
 ];
 

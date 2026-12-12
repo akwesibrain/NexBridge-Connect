@@ -1,54 +1,93 @@
-// Daybreak delta — the signature. One source fans through branches to the
-// networks; coral pulses flow downstream and fade as they "arrive".
-// Visible without JS; pulses hidden under prefers-reduced-motion (.nb-pulse).
-const BRANCHES = [
-  { id: "mtn", d: "M70,150 C150,150 190,54 300,44", y: 44, label: "MTN" },
-  { id: "tcl", d: "M70,150 C150,150 200,112 300,104", y: 104, label: "Telecel" },
-  { id: "atl", d: "M70,150 C150,150 200,188 300,196", y: 196, label: "AirtelTigo" },
-  { id: "oth", d: "M70,150 C150,150 190,246 300,256", y: 256, label: "Other" },
-];
+// Signal delta — the signature visual, drawn for night surfaces.
+// One gold source routes to each mobile network. Channel thickness is that
+// network's share of traffic, and gold pulses travel downstream and fade as
+// they "arrive". Visible without JS; pulses hidden under prefers-reduced-motion.
+import { NETWORK_SPLIT } from "../data/mock";
 
-export default function DeltaFlow({ className, labels = true }) {
+const SOURCE_X = 64;
+const SOURCE_Y = 170;
+const MOUTH_X = 372;
+const MOUTH_Y_POSITIONS = [52, 132, 212, 292];
+
+const channelPath = (mouthY) =>
+  `M${SOURCE_X},${SOURCE_Y} C${SOURCE_X + 150},${SOURCE_Y} ${MOUTH_X - 150},${mouthY} ${MOUTH_X},${mouthY}`;
+
+// Busier routes carry more pulses so the motion itself reflects volume.
+const pulseCountForShare = (share) => (share >= 40 ? 3 : share >= 15 ? 2 : 1);
+
+export default function DeltaFlow({ className, labels = true, idPrefix = "df" }) {
+  const channels = NETWORK_SPLIT.map((network, index) => ({
+    ...network,
+    mouthY: MOUTH_Y_POSITIONS[index],
+    path: channelPath(MOUTH_Y_POSITIONS[index]),
+    strokeWidth: 1.4 + network.share / 11,
+    pathId: `${idPrefix}-${network.id}`,
+  }));
+
   return (
-    <svg className={className} viewBox="0 0 404 300" fill="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <svg className={className} viewBox={`0 0 ${labels ? 540 : 400} 340`} fill="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
-        {BRANCHES.map((b) => <path key={b.id} id={`df-${b.id}`} d={b.d} />)}
+        {channels.map((channel) => <path key={channel.id} id={channel.pathId} d={channel.path} />)}
+        <linearGradient id={`${idPrefix}-stream`} x1={SOURCE_X} x2={MOUTH_X} y1="0" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#e9a52c" stopOpacity=".9" />
+          <stop offset="1" stopColor="#e9a52c" stopOpacity=".12" />
+        </linearGradient>
+        <radialGradient id={`${idPrefix}-halo`}>
+          <stop offset="0" stopColor="#e9a52c" stopOpacity=".45" />
+          <stop offset="1" stopColor="#e9a52c" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      {/* channels */}
-      {BRANCHES.map((b) => (
-        <use key={b.id} href={`#df-${b.id}`} stroke="#ffffff" strokeOpacity="0.75" strokeWidth="2.5" strokeLinecap="round"
-          className="nb-draw" style={{ strokeDasharray: 420, strokeDashoffset: 420, animation: `nb-draw 1.3s ${0.1 + b.y / 600}s ease forwards` }} />
-      ))}
-      <use href="#df-mtn" stroke="#cf4e2a" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round"
-        className="nb-draw" style={{ strokeDasharray: 420, strokeDashoffset: 420, animation: "nb-draw 1.4s .15s ease forwards" }} />
 
-      {/* source + mouths */}
-      <circle cx="70" cy="150" r="6" fill="#cf4e2a" />
-      <circle cx="70" cy="150" r="11" fill="none" stroke="#cf4e2a" strokeOpacity="0.4" strokeWidth="1.5" />
-      {BRANCHES.map((b) => (
-        <g key={b.id}>
-          <circle cx="300" cy={b.y} r="4.5" fill="#fff" stroke="#cf4e2a" strokeWidth="1.6" />
-          {labels && <text x="312" y={b.y + 4} fontFamily="Hanken Grotesk, sans-serif" fontSize="12" fontWeight="600" fill="#5a3826">{b.label}</text>}
+      {/* faint carrier rails */}
+      {channels.map((channel) => (
+        <use key={`rail-${channel.id}`} href={`#${channel.pathId}`} stroke="#ffffff" strokeOpacity="0.08"
+          strokeWidth={channel.strokeWidth + 6} strokeLinecap="round" />
+      ))}
+      {/* traffic streams, drawn in once on load */}
+      {channels.map((channel, index) => (
+        <use key={`stream-${channel.id}`} href={`#${channel.pathId}`} stroke={`url(#${idPrefix}-stream)`}
+          strokeWidth={channel.strokeWidth} strokeLinecap="round" className="nb-draw"
+          style={{ strokeDasharray: 420, strokeDashoffset: 420, animation: `nb-draw 1.4s ${0.15 + index * 0.12}s cubic-bezier(.4,0,.2,1) forwards` }} />
+      ))}
+
+      {/* source */}
+      <circle cx={SOURCE_X} cy={SOURCE_Y} r="34" fill={`url(#${idPrefix}-halo)`} />
+      <circle cx={SOURCE_X} cy={SOURCE_Y} r="15" fill="none" stroke="#e9a52c" strokeOpacity=".35" />
+      <circle cx={SOURCE_X} cy={SOURCE_Y} r="7" fill="#e9a52c" />
+
+      {/* network mouths */}
+      {channels.map((channel) => (
+        <g key={`mouth-${channel.id}`}>
+          <circle cx={MOUTH_X} cy={channel.mouthY} r="9" fill="#071d1a" stroke="#ffffff" strokeOpacity=".22" />
+          <circle cx={MOUTH_X} cy={channel.mouthY} r="3.6" fill="#ffffff" />
+          {labels && (
+            <>
+              <text x={MOUTH_X + 22} y={channel.mouthY - 2} fontFamily="Instrument Sans, sans-serif" fontSize="14" fontWeight="600" fill="#ffffff">
+                {channel.name}
+              </text>
+              <text x={MOUTH_X + 22} y={channel.mouthY + 16} fontFamily="Geist Mono, monospace" fontSize="11.5" fill="#ffffff" fillOpacity=".55">
+                {channel.share}% of traffic
+              </text>
+            </>
+          )}
         </g>
       ))}
 
       {/* flowing pulses */}
-      {BRANCHES.map((b, i) => (
-        <g key={b.id} className="nb-pulse">
-          <circle r="3.4" fill="#cf4e2a">
-            <animateMotion dur={`${2.6 + i * 0.35}s`} begin={`${i * 0.5}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1">
-              <mpath href={`#df-${b.id}`} />
-            </animateMotion>
-            <animate attributeName="opacity" dur={`${2.6 + i * 0.35}s`} begin={`${i * 0.5}s`} repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.15;0.8;1" />
-          </circle>
-          <circle r="2.4" fill="#ffffff">
-            <animateMotion dur={`${2.6 + i * 0.35}s`} begin={`${i * 0.5 + 1.3}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1">
-              <mpath href={`#df-${b.id}`} />
-            </animateMotion>
-            <animate attributeName="opacity" dur={`${2.6 + i * 0.35}s`} begin={`${i * 0.5 + 1.3}s`} repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.15;0.8;1" />
-          </circle>
-        </g>
-      ))}
+      {channels.map((channel, channelIndex) =>
+        Array.from({ length: pulseCountForShare(channel.share) }).map((_, pulseIndex) => {
+          const durationSeconds = 2.4 + channelIndex * 0.3;
+          const beginSeconds = channelIndex * 0.35 + (pulseIndex * durationSeconds) / pulseCountForShare(channel.share);
+          return (
+            <circle key={`pulse-${channel.id}-${pulseIndex}`} className="nb-pulse" r="3.2" fill="#f5d488" opacity="0">
+              <animateMotion dur={`${durationSeconds}s`} begin={`${beginSeconds}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1">
+                <mpath href={`#${channel.pathId}`} />
+              </animateMotion>
+              <animate attributeName="opacity" dur={`${durationSeconds}s`} begin={`${beginSeconds}s`} repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.12;0.82;1" />
+            </circle>
+          );
+        })
+      )}
     </svg>
   );
 }

@@ -226,46 +226,39 @@ export default function Dashboard() {
 
   return (
     <>
-      {/* Live Dawn Hero */}
-      <section
-        className="relative mb-6 overflow-hidden rounded-[22px] border border-[#f1dfd0]"
-        style={{ background: "linear-gradient(104deg, #ffe4d0 0%, #ffd8c4 52%, #ffe0e6 100%)" }}
-      >
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-[52%] sm:w-[62%]">
+      {/* Live Volta & Gold Hero */}
+      <section className="on-night nb-night relative mb-6 overflow-hidden rounded-3xl border border-white/10">
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-[52%] opacity-85 sm:w-[60%]">
           <DeltaFlow className="hidden h-full w-full sm:block" />
           <DeltaFlow className="h-full w-full sm:hidden" labels={false} />
         </div>
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(100deg, rgba(255,250,245,.90) 0%, rgba(255,250,245,.56) 44%, rgba(255,250,245,0) 68%)" }}
-        />
-        <div className="relative z-10 max-w-[620px] p-6 sm:p-8">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-[#7a4726] ring-1 ring-[#e8c6b0]">
+        <div className="relative z-10 max-w-[640px] p-6 text-white sm:p-9">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-semibold text-gold-300">
             <span className="relative flex h-2 w-2">
-              <span className="nb-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="nb-ping absolute inline-flex h-full w-full rounded-full bg-gold-400" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-gold-400" />
             </span>
             {livePulse ? "Live update received" : "Connected · Live workspace"}
           </div>
-          <h1 className="font-display text-[26px] font-bold leading-[1.12] tracking-tight text-[#3a2318] sm:text-[32px]">
+          <h1 className="font-display text-[28px] font-semibold leading-[1.08] tracking-display text-white sm:text-[36px]">
             {greetingForNow()}, {firstName}.
           </h1>
-          <p className="mt-2.5 max-w-[44ch] text-[15px] leading-relaxed text-[#6b4a37]">
+          <p className="mt-2.5 max-w-[46ch] text-[15px] leading-relaxed text-white/65">
             Launch social growth orders, grab instant foreign SMS numbers or disposable email codes, and manage everything from one GHS wallet.
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <Button as={Link} to="/app/growth" icon={TrendingUp}>New SMM order</Button>
-            <Button as={Link} to="/app/verify/sms" variant="outline" icon={Smartphone} className="border-[#e4b79e] bg-white/80 text-[#8a4228] hover:bg-white">
+            <Button as={Link} to="/app/growth" icon={TrendingUp} className="bg-gold-400 text-night hover:bg-gold-300">New SMM order</Button>
+            <Button as={Link} to="/app/verify/sms" variant="outline" icon={Smartphone} className="border-white/20 bg-white/[0.06] text-white hover:bg-white/15">
               Buy SMS number
             </Button>
-            <Button as={Link} to="/app/verify/email" variant="outline" icon={Mail} className="border-[#e4b79e] bg-white/80 text-[#8a4228] hover:bg-white">
+            <Button as={Link} to="/app/verify/email" variant="outline" icon={Mail} className="border-white/20 bg-white/[0.06] text-white hover:bg-white/15">
               Email code
             </Button>
-            <Button as={Link} to="/app/wallet" variant="outline" icon={Wallet} className="border-[#e4b79e] bg-white/80 text-[#8a4228] hover:bg-white">
+            <Button as={Link} to="/app/wallet" variant="outline" icon={Wallet} className="border-white/20 bg-white/[0.06] text-white hover:bg-white/15">
               Top up wallet
             </Button>
           </div>
-          <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-3">
+          <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-5">
             {[
               ["GHS cash balance", walletLoading ? null : fmtGhs(cash)],
               ["Active / waiting", String(waitingCount)],
@@ -274,11 +267,11 @@ export default function Dashboard() {
             ].map(([k, v]) => (
               <div key={k}>
                 {v === null ? (
-                  <Skeleton className="h-6 w-24 bg-[#f0cbb4]" />
+                  <Skeleton className="h-6 w-24 bg-white/15" />
                 ) : (
-                  <dd className="font-mono text-xl font-semibold tracking-tight text-[#3a2318]">{v}</dd>
+                  <dd className="font-display text-2xl font-semibold tracking-tight text-white tabular">{v}</dd>
                 )}
-                <dt className="mt-1 text-xs font-medium text-[#7a4726]">{k}</dt>
+                <dt className="mt-1 text-xs font-medium text-white/50">{k}</dt>
               </div>
             ))}
           </dl>

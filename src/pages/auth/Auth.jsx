@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Check, AlertCircle, MailCheck } from "lucide-react";
+import { ArrowRight, AlertCircle, MailCheck } from "lucide-react";
+import SmsRelay from "../../components/SmsRelay";
 import { Logo } from "../../brand/Logo";
 import BootSplash, { useEntrySplash } from "../../components/BootSplash";
 import Button from "../../components/ui/Button";
@@ -12,32 +13,34 @@ import { supabase } from "../../lib/supabase";
 function AuthFrame({ title, subtitle, children, footer }) {
   if (useEntrySplash()) return <BootSplash />;
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      {/* Brand panel */}
-      <div className="relative hidden overflow-hidden bg-navy-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute inset-0 opacity-20"
-          style={{ backgroundImage: "radial-gradient(circle at 30% 20%, #5a86fb 0, transparent 45%), radial-gradient(circle at 80% 70%, #355ef2 0, transparent 40%)" }} />
-        <Link to="/" className="relative"><Logo markClass="text-white" invert /></Link>
-        <div className="relative">
-          <h2 className="text-3xl font-bold leading-tight">Connect. Communicate. Deliver.</h2>
-          <p className="mt-4 max-w-sm text-navy-200">The enterprise messaging platform for businesses, institutions and developers across Ghana.</p>
-          <ul className="mt-8 space-y-3">
-            {["Reliable carrier-grade delivery", "Bulk campaigns & automation", "Developer API and webhooks"].map((x) => (
-              <li key={x} className="flex items-center gap-2 text-sm text-navy-100"><Check size={16} className="text-brand-300" /> {x}</li>
-            ))}
-          </ul>
+    <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_1.05fr]">
+      <div className="flex flex-col px-6 py-8 sm:px-12">
+        <Link to="/" aria-label="Nexbridge Connect home" className="self-start"><Logo /></Link>
+        <div className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[380px]">
+            <h1 className="font-display text-[32px] font-semibold leading-tight tracking-display text-navy-900">{title}</h1>
+            <p className="mt-2 text-[15px] text-navy-500">{subtitle}</p>
+            <div className="mt-9">{children}</div>
+            <p className="mt-8 text-center text-sm text-navy-500">{footer}</p>
+          </div>
         </div>
-        <p className="relative text-xs text-navy-300">Copyright &copy; 2026 Nexbridge Technology.</p>
+        <p className="text-[12.5px] text-navy-400">Copyright &copy; 2026 Nexbridge Technology.</p>
       </div>
-      {/* Form */}
-      <div className="flex items-center justify-center bg-surface-muted px-5 py-12">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 lg:hidden"><Logo /></div>
-          <h1 className="text-2xl font-bold text-navy-900">{title}</h1>
-          <p className="mt-1 text-sm text-navy-600">{subtitle}</p>
-          <div className="mt-7">{children}</div>
-          <p className="mt-6 text-center text-sm text-navy-600">{footer}</p>
+
+      <div className="on-night nb-night relative hidden overflow-hidden lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-3xl lg:p-12">
+        <div className="relative text-white">
+          <p className="text-[14px] text-white/55">Live across every network</p>
+          <p className="mt-3 max-w-md font-display text-[40px] font-semibold leading-[1.04] tracking-display">Connect. Communicate. Deliver.</p>
         </div>
+        <SmsRelay className="relative my-10 w-full max-w-[560px] self-center" />
+        <dl className="relative grid grid-cols-3 border-t border-white/10 pt-7 text-white">
+          {[["4-in-1", "SMM, SMS, Email & API"], ["GHS", "Unified wallet"], ["24/7", "Live monitoring"]].map(([figureValue, figureLabel]) => (
+            <div key={figureLabel}>
+              <dd className="font-display text-[26px] font-semibold tracking-[-0.02em]">{figureValue}</dd>
+              <dt className="mt-1 text-[13px] text-white/50">{figureLabel}</dt>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   );
@@ -58,16 +61,16 @@ function GoogleAuthButton({ label = "Continue with Google", onClick, loading, di
   return (
     <>
       <div className="relative my-5">
-        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[#e8dfd5]" /></div>
+        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-line" /></div>
         <div className="relative flex justify-center text-xs uppercase tracking-wider">
-          <span className="bg-surface-muted px-3 text-navy-500">or</span>
+          <span className="bg-white px-3 text-navy-400">or</span>
         </div>
       </div>
       <button
         type="button"
         onClick={onClick}
         disabled={disabled || loading}
-        className="flex w-full items-center justify-center gap-2.5 rounded-[11px] border border-[#e0d8cf] bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition hover:bg-[#faf6f1] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-line-strong bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 shadow-card transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
       >
         <GoogleIcon />
         <span>{loading ? "Redirecting to Google…" : label}</span>
@@ -145,22 +148,22 @@ export function Login() {
       footer={<>New to Nexbridge? <Link to="/register" className="font-semibold text-brand-700">Create an account</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             <AlertCircle size={15} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         <Field label="Email address">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.gh" required disabled={submitting} />
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required disabled={submitting} />
         </Field>
         <Field label="Password">
           <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required disabled={submitting} />
         </Field>
         <div className="flex items-center justify-between text-sm">
-          <label className="flex items-center gap-2 text-navy-700"><input type="checkbox" defaultChecked className="rounded border-[#e0d8cf]" /> Remember me</label>
-          <button type="button" onClick={handleForgotPassword} className="font-medium text-brand-700 hover:text-brand-800">Forgot password?</button>
+          <label className="flex items-center gap-2 text-navy-700"><input type="checkbox" defaultChecked className="h-4 w-4 rounded border-line-strong accent-brand-600" /> Keep me signed in</label>
+          <button type="button" onClick={handleForgotPassword} className="font-semibold text-brand-700 hover:text-brand-800">Forgot password?</button>
         </div>
-        <Button type="submit" className="w-full" icon={ArrowRight} loading={submitting} disabled={googleLoading}>
+        <Button type="submit" size="lg" className="w-full" iconRight={ArrowRight} loading={submitting} disabled={googleLoading}>
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
@@ -237,17 +240,17 @@ export function Register() {
   };
 
   return (
-    <AuthFrame title="Create your account" subtitle="Start sending in minutes. No card required."
+    <AuthFrame title="Create your account" subtitle="Start in minutes. No card required."
       footer={<>Already have an account? <Link to="/login" className="font-semibold text-brand-700">Sign in</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             <AlertCircle size={15} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {notice && (
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+          <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
             <MailCheck size={15} className="mt-0.5 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -260,10 +263,10 @@ export function Register() {
         <Field label="Work email" required><Input type="email" value={form.email} onChange={set("email")} placeholder="you@company.com" required disabled={submitting} /></Field>
         <Field label="Password" required hint="At least 8 characters."><PasswordInput value={form.password} onChange={set("password")} required disabled={submitting} /></Field>
         <label className="flex items-start gap-2 text-xs text-navy-600">
-          <input type="checkbox" required className="mt-0.5 rounded border-[#e0d8cf]" disabled={submitting} />
+          <input type="checkbox" required className="mt-0.5 h-4 w-4 rounded border-line-strong accent-brand-600" disabled={submitting} />
           I agree to the Nexbridge Connect Terms of Service and Acceptable Use Policy.
         </label>
-        <Button type="submit" className="w-full" icon={ArrowRight} loading={submitting} disabled={googleLoading}>
+        <Button type="submit" size="lg" className="w-full" iconRight={ArrowRight} loading={submitting} disabled={googleLoading}>
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>

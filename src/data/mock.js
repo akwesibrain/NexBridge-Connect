@@ -3,7 +3,7 @@
 // Demo accounts and sample records have been removed; connect
 // your backend APIs to populate each module.
 // ─────────────────────────────────────────────────────────────
-const PALETTE = { brand: "#ef6a43", blue: "#f59e78", navy: "#6b4a37", green: "#2f8f5b", amber: "#c98a2a", red: "#c23b2e", slate: "#a99e97" };
+const PALETTE = { brand: "#0d6b5b", blue: "#e9a52c", navy: "#3a4543", green: "#3fb784", amber: "#e0a12b", red: "#d14343", slate: "#aeb8b6" };
 export const COLORS = PALETTE;
 
 export const ORG = {
@@ -57,3 +57,4 @@ export const ADMIN_REVENUE = [];
 export const AUDIT_LOGS = [];
 export const ADMIN_USERS = [];
 export const TEAM = [];
+export const NETWORK_SPLIT = [];

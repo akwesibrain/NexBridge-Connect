@@ -27,7 +27,7 @@ architecture ready for international expansion.
 | Framework | React 18 |
 | Build tool | Vite 5 |
 | Routing | React Router 6 |
-| Styling | Tailwind CSS 3 (navy-blue enterprise design system) |
+| Styling | Tailwind CSS 3 ("Volta & Gold" design system) |
 | Charts | Recharts |
 | Icons | lucide-react |
 
@@ -95,7 +95,7 @@ the third-party libraries it depends on; those remain under their respective lic
 | lucide-react (icons) | ISC |
 | clsx | MIT |
 | tailwindcss, vite, postcss, autoprefixer | MIT |
-| Inter font (Google Fonts) | SIL Open Font License 1.1 |
+| Bricolage Grotesque, Instrument Sans, Geist Mono (Google Fonts) | SIL Open Font License 1.1 |
 
 Ownership notices for Nexbridge-owned work are kept separate from these third-party
 licenses. See each package's own license for full terms.
