@@ -9,7 +9,6 @@ import StatCard from "../../components/ui/StatCard";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
-import Progress from "../../components/ui/Progress";
 import DataTable from "../../components/ui/DataTable";
 import Modal from "../../components/ui/Modal";
 import { Field, Input, Select } from "../../components/ui/Field";
@@ -27,25 +26,25 @@ export function Wallet() {
       <PageHeader title="SMS Wallet" subtitle="Your credit balance and usage."
         actions={<Button as={Link} to="/app/buy-credits" icon={CreditCard}>Buy credits</Button>} />
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="overflow-hidden lg:col-span-1">
-          <div className="bg-gradient-to-br from-brand-700 to-navy-800 p-6 text-white">
-            <div className="flex items-center justify-between"><span className="text-sm text-brand-100">Available balance</span><WalletIcon size={20} className="text-brand-200" /></div>
+        <div className="on-night nb-night flex flex-col overflow-hidden rounded-2xl text-white shadow-lift lg:col-span-1">
+          <div className="p-6">
+            <div className="flex items-center justify-between"><span className="text-sm text-white/60">Available balance</span><WalletIcon size={19} className="text-gold-300" /></div>
             {loading
-              ? <Skeleton className="mt-3 h-10 w-40" style={{ background: "rgba(255,255,255,.28)" }} />
-              : <p className="mt-3 text-4xl font-extrabold">{fmtInt(ORG.credits)}</p>}
-            <p className="mt-1 text-sm text-brand-100">SMS credits &middot; {ORG.plan} plan</p>
-            <Button as={Link} to="/app/buy-credits" variant="outline" className="mt-5 w-full" icon={ArrowRight}>Top up</Button>
+              ? <Skeleton className="mt-3 h-10 w-40" style={{ background: "rgba(255,255,255,.12)" }} />
+              : <p className="mt-3 font-display text-[44px] font-semibold leading-none tracking-display tabular">{fmtInt(ORG.credits)}</p>}
+            <p className="mt-2 text-sm text-white/55">SMS credits on the {ORG.plan} plan</p>
+            <Button as={Link} to="/app/buy-credits" variant="gold" className="mt-6 w-full" iconRight={ArrowRight}>Top up credits</Button>
           </div>
-          <CardBody>
+          <div className="mt-auto border-t border-white/[0.08] p-6">
             {loading ? (
               <div className="space-y-2"><Skeleton className="h-3 w-full" /><Skeleton className="h-2 w-full rounded-full" /><Skeleton className="h-3 w-32" /></div>
             ) : (<>
-              <div className="mb-1 flex justify-between text-sm"><span className="text-navy-600">Monthly usage</span><span className="font-semibold text-navy-900">182,400 / 250,000</span></div>
-              <Progress value={73} tone="brand" />
-              <p className="mt-2 text-xs text-navy-500">Resets on 1 Dec 2026</p>
+              <div className="mb-2 flex justify-between text-sm"><span className="text-white/60">Monthly usage</span><span className="font-semibold text-white tabular">182,400 / 250,000</span></div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[73%] rounded-full bg-gold-400" /></div>
+              <p className="mt-2.5 text-xs text-white/45">Resets on 1 Jan 2027</p>
             </>)}
-          </CardBody>
-        </Card>
+          </div>
+        </div>
         <div className="grid gap-5 lg:col-span-2">
           <div className="grid gap-4 sm:grid-cols-3">
             {loading ? Array.from({ length: 3 }).map((_, i) => (
@@ -90,13 +89,13 @@ export function BuyCredits() {
           <div className="grid gap-4 sm:grid-cols-2">
             {PACKAGES.map((p) => (
               <button key={p.name} onClick={() => setSelected(p.name)}
-                className={`relative rounded-2xl border bg-white p-5 text-left transition ${selected === p.name ? "border-brand-500 ring-1 ring-brand-500" : "border-[#efe7dd] hover:border-brand-300"}`}>
+                className={`relative rounded-2xl border bg-white p-5 text-left transition ${selected === p.name ? "border-brand-500 ring-1 ring-brand-500" : "border-[#e5e8e6] hover:border-brand-300"}`}>
                 {p.popular && <span className="absolute -top-2.5 right-4 rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white">POPULAR</span>}
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-navy-900">{p.name}</h3>
-                  <span className={`grid h-5 w-5 place-items-center rounded-full border ${selected === p.name ? "border-brand-600 bg-brand-600" : "border-[#e0d8cf]"}`}>{selected === p.name && <Check size={13} className="text-white" />}</span>
+                  <span className={`grid h-5 w-5 place-items-center rounded-full border ${selected === p.name ? "border-brand-600 bg-brand-600" : "border-[#d7dcd9]"}`}>{selected === p.name && <Check size={13} className="text-white" />}</span>
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-navy-900">{fmtGhs(p.price)}</p>
+                <p className="mt-2 font-display text-[26px] font-semibold tracking-[-0.02em] text-navy-900 tabular">{fmtGhs(p.price)}</p>
                 <p className="text-sm text-navy-600">{fmtInt(p.units)} credits &middot; {fmtGhs(p.perSms)}/SMS</p>
               </button>
             ))}
@@ -108,12 +107,12 @@ export function BuyCredits() {
             <div className="rounded-xl bg-surface-muted p-4">
               <div className="flex justify-between text-sm"><span className="text-navy-600">Package</span><span className="font-semibold text-navy-900">{pkg.name}</span></div>
               <div className="mt-1 flex justify-between text-sm"><span className="text-navy-600">Credits</span><span className="font-semibold text-navy-900">{fmtInt(pkg.units)}</span></div>
-              <div className="mt-3 flex justify-between border-t border-[#efe7dd] pt-3"><span className="font-medium text-navy-800">Total</span><span className="text-lg font-extrabold text-navy-900">{fmtGhs(pkg.price)}</span></div>
+              <div className="mt-3 flex justify-between border-t border-[#e5e8e6] pt-3"><span className="font-medium text-navy-800">Total</span><span className="text-lg font-extrabold text-navy-900">{fmtGhs(pkg.price)}</span></div>
             </div>
             <Field label="Payment method">
               <div className="space-y-2">
                 {[["momo", "Mobile Money"], ["card", "Debit / Credit card"], ["bank", "Bank transfer"]].map(([v, l]) => (
-                  <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm ${method === v ? "border-brand-400 bg-brand-50/50" : "border-[#efe7dd]"}`}>
+                  <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm ${method === v ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6]"}`}>
                     <input type="radio" name="pm" checked={method === v} onChange={() => setMethod(v)} className="text-brand-600" />
                     <span className="font-medium text-navy-900">{l}</span>
                   </label>
@@ -182,7 +181,7 @@ export function Pricing() {
           <Card key={p.name} className={`p-6 ${p.popular ? "border-brand-500 ring-1 ring-brand-500" : ""}`}>
             {p.popular && <Badge tone="blue" className="mb-2">Most popular</Badge>}
             <h3 className="text-lg font-bold text-navy-900">{p.name}</h3>
-            <p className="mt-2 text-3xl font-extrabold text-navy-900">{fmtGhs(p.price)}</p>
+            <p className="mt-2 font-display text-[30px] font-semibold tracking-[-0.02em] text-navy-900 tabular">{fmtGhs(p.price)}</p>
             <p className="mt-1 text-sm text-navy-600">{fmtInt(p.units)} SMS &middot; {fmtGhs(p.perSms)}/SMS</p>
             <ul className="mt-4 space-y-2">{p.features.map((f) => <li key={f} className="flex items-start gap-2 text-sm text-navy-700"><Check size={15} className="mt-0.5 shrink-0 text-emerald-600" /> {f}</li>)}</ul>
             <Button as={Link} to="/app/buy-credits" className="mt-5 w-full" variant={p.popular ? "primary" : "outline"}>Buy {p.name}</Button>

@@ -119,7 +119,7 @@ export function CampaignAnalytics() {
       </div>
       <Card className="mt-5">
         <CardHeader title="Campaign leaderboard" subtitle="Ranked by delivery rate" />
-        <div className="divide-y divide-[#f6f1ea]">
+        <div className="divide-y divide-[#f1f3f1]">
           {best.map((c, i) => (
             <div key={c.id} className="flex items-center gap-4 px-5 py-3">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-sunken text-xs font-bold text-navy-700">{i + 1}</span>

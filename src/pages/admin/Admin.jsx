@@ -78,7 +78,7 @@ export function AdminOverview() {
         <Card className="lg:col-span-2">
           <CardHeader title="Needs attention" subtitle="Items waiting on an administrator"
             action={<Button as={Link} to="/admin/senders" size="sm" variant="ghost">Review all</Button>} />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {ATTENTION.map((a) => (
               <Link key={a.title} to={a.to} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted">
                 <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg", ATT_TONE[a.tone])}><a.icon size={18} strokeWidth={1.8} /></span>
@@ -86,7 +86,7 @@ export function AdminOverview() {
                   <p className="text-sm font-medium text-navy-900">{a.title}</p>
                   <p className="text-xs text-navy-600">{a.desc}</p>
                 </div>
-                <span className={cn("font-mono text-lg font-semibold", a.tone === "red" ? "text-red-700" : a.tone === "amber" ? "text-amber-700" : "text-navy-800")}>{a.count}</span>
+                <span className={cn("font-display text-xl font-semibold tabular", a.tone === "red" ? "text-red-700" : a.tone === "amber" ? "text-amber-700" : "text-navy-800")}>{a.count}</span>
                 <ChevronRight size={16} className="shrink-0 text-navy-300" />
               </Link>
             ))}
@@ -94,7 +94,7 @@ export function AdminOverview() {
         </Card>
         <Card>
           <CardHeader title="System status" action={<Badge tone="green">Operational</Badge>} />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {SYSTEMS.map(([name, st]) => (
               <div key={name} className="flex items-center justify-between px-5 py-[13px]">
                 <span className="text-sm text-navy-800">{name}</span>
@@ -105,18 +105,18 @@ export function AdminOverview() {
               </div>
             ))}
           </div>
-          <div className="border-t border-[#f3ece3] px-5 py-3 text-xs text-navy-500">99.98% uptime over the last 30 days</div>
+          <div className="border-t border-[#eef0ee] px-5 py-3 text-xs text-navy-500">99.98% uptime over the last 30 days</div>
         </Card>
       </div>
 
       {/* Dense KPI strip */}
       <Card className="mt-5 overflow-hidden">
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#f3ece3] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+        <div className="grid grid-cols-2 divide-x divide-y divide-[#eef0ee] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
           {KPIS.map((k) => {
             const up = k.trend >= 0;
             return (
               <div key={k.label} className="px-5 py-4">
-                <p className="font-mono text-xl font-semibold tracking-tight text-navy-900">{k.value}</p>
+                <p className="font-display text-[22px] font-semibold tracking-[-0.02em] text-navy-900 tabular">{k.value}</p>
                 <p className="mt-0.5 text-xs text-navy-600">{k.label}</p>
                 <p className={cn("mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold", up ? "text-emerald-700" : "text-red-700")}>
                   {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{Math.abs(k.trend)}%
@@ -137,7 +137,7 @@ export function AdminOverview() {
         <Card>
           <CardHeader title="Top customers" subtitle="By volume, last 30 days"
             action={<Button as={Link} to="/admin/customers" size="sm" variant="ghost">All</Button>} />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {topCustomers.map((c, i) => (
               <Link key={c.id} to={`/admin/customers/${c.id}`} className="flex items-center gap-3 px-5 py-[11px] hover:bg-surface-muted">
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-sunken font-mono text-[11px] font-bold text-navy-700">{i + 1}</span>
@@ -152,7 +152,7 @@ export function AdminOverview() {
       {/* Recent admin activity */}
       <Card className="mt-5">
         <CardHeader title="Recent admin activity" action={<Button as={Link} to="/admin/audit" size="sm" variant="ghost">Audit log</Button>} />
-        <div className="divide-y divide-[#f6f1ea]">
+        <div className="divide-y divide-[#f1f3f1]">
           {AUDIT_LOGS.slice(0, 5).map((a) => (
             <div key={a.id} className="flex items-center gap-3 px-5 py-3 text-sm">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><Gauge size={14} /></span>
@@ -248,12 +248,12 @@ export function AdminPricing() {
       <Card className="overflow-hidden">
         <div className="nb-scroll overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-[#f3ece3] bg-surface-muted/60 text-xs uppercase text-navy-600">
+            <thead><tr className="border-b border-[#eef0ee] bg-surface-muted/70 text-[12.5px] font-medium text-navy-500">
               <th className="px-4 py-3">Package</th><th className="px-4 py-3">Credits</th><th className="px-4 py-3">Price (GHS)</th><th className="px-4 py-3">Per SMS</th><th className="px-4 py-3">Status</th>
             </tr></thead>
             <tbody>
               {pkgs.map((p, i) => (
-                <tr key={p.name} className="border-b border-[#f6f1ea]">
+                <tr key={p.name} className="border-b border-[#f1f3f1]">
                   <td className="px-4 py-3 font-semibold text-navy-900">{p.name}</td>
                   <td className="px-4 py-3"><Input className="w-28" type="number" value={p.units} onChange={(e) => update(i, "units", e.target.value)} /></td>
                   <td className="px-4 py-3"><Input className="w-28" type="number" value={p.price} onChange={(e) => update(i, "price", e.target.value)} /></td>
@@ -379,7 +379,7 @@ export function AdminApi() {
       </div>
       <Card>
         <CardHeader title="Recent requests" subtitle="Across all customers" />
-        <div className="divide-y divide-[#f6f1ea]">
+        <div className="divide-y divide-[#f1f3f1]">
           {API_LOGS.slice(0, 10).map((l) => (
             <div key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
               <Badge tone={l.method === "GET" ? "navy" : "blue"}>{l.method}</Badge>
@@ -406,7 +406,7 @@ export function AdminConfig() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader title="Platform toggles" />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {[["maintenance", "Maintenance mode", "Temporarily disable customer access"], ["newSignups", "Allow new sign-ups", "Enable account registration"], ["apiEnabled", "API access", "Platform-wide API availability"], ["senderAutoApprove", "Auto-approve sender IDs", "Skip manual review (not recommended)"]].map(([k, t, d]) => (
               <div key={k} className="flex items-center justify-between px-5 py-4">
                 <div><p className="text-sm font-medium text-navy-900">{t}</p><p className="text-xs text-navy-600">{d}</p></div>

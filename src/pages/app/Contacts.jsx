@@ -99,7 +99,7 @@ export function Groups() {
             </div>
             <h3 className="mt-4 text-base font-semibold text-navy-900">{g.name}</h3>
             <p className="mt-0.5 text-sm text-navy-600">{fmtInt(g.count)} contacts</p>
-            <div className="mt-4 flex items-center justify-between border-t border-[#f3ece3] pt-3 text-xs text-navy-500">
+            <div className="mt-4 flex items-center justify-between border-t border-[#eef0ee] pt-3 text-xs text-navy-500">
               <span>Updated {relTime(g.updated)}</span>
               <Link to="/app/contacts" className="font-medium text-brand-700">View contacts</Link>
             </div>
@@ -129,7 +129,7 @@ export function ImportContacts() {
               <Field label="Target group"><Select value={group} onChange={(e) => setGroup(e.target.value)}>{GROUPS.map((g) => <option key={g.id}>{g.name}</option>)}</Select></Field>
               <div>
                 <label className="nb-label">Upload file</label>
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#e0d8cf] bg-surface-muted/50 px-6 py-12 text-center hover:border-brand-400 hover:bg-brand-50/30">
+                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#d7dcd9] bg-surface-muted/50 px-6 py-12 text-center hover:border-brand-400 hover:bg-brand-50/30">
                   <Upload size={28} className="text-navy-500" />
                   <p className="mt-3 text-sm font-medium text-navy-800">{file ? file.name : "Click to upload or drag & drop"}</p>
                   <p className="mt-1 text-xs text-navy-500">CSV, XLS or XLSX up to 10MB</p>
@@ -149,9 +149,9 @@ export function ImportContacts() {
             <CardHeader title="File format" />
             <CardBody className="space-y-3 text-sm text-navy-700">
               <p>Your file should include these columns:</p>
-              <div className="overflow-hidden rounded-lg border border-[#efe7dd] font-mono text-xs">
+              <div className="overflow-hidden rounded-lg border border-[#e5e8e6] font-mono text-xs">
                 <div className="grid grid-cols-3 bg-surface-muted font-semibold text-navy-800"><span className="px-2 py-1.5">name</span><span className="px-2 py-1.5">phone</span><span className="px-2 py-1.5">email</span></div>
-                <div className="grid grid-cols-3 border-t border-[#f3ece3]"><span className="px-2 py-1.5">Kwame M.</span><span className="px-2 py-1.5">+23320…</span><span className="px-2 py-1.5">k@mail.gh</span></div>
+                <div className="grid grid-cols-3 border-t border-[#eef0ee]"><span className="px-2 py-1.5">Kwame M.</span><span className="px-2 py-1.5">+23320…</span><span className="px-2 py-1.5">k@mail.gh</span></div>
               </div>
               <Button variant="subtle" size="sm" icon={Download} onClick={() => toast.info("Sample template downloaded (demo)")}>Download sample</Button>
             </CardBody>
@@ -177,7 +177,7 @@ export function ExportContacts() {
             <Field label="Format">
               <div className="grid grid-cols-2 gap-3">
                 {[["csv", FileText, "CSV file"], ["xlsx", FileSpreadsheet, "Excel file"]].map(([v, Icon, l]) => (
-                  <button key={v} onClick={() => setFormat(v)} className={`flex items-center gap-3 rounded-xl border p-4 text-left ${format === v ? "border-brand-400 bg-brand-50/50" : "border-[#efe7dd] hover:bg-surface-muted"}`}>
+                  <button key={v} onClick={() => setFormat(v)} className={`flex items-center gap-3 rounded-xl border p-4 text-left ${format === v ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6] hover:bg-surface-muted"}`}>
                     <Icon size={22} className={format === v ? "text-brand-600" : "text-navy-500"} />
                     <span className="text-sm font-medium text-navy-900">{l}</span>
                   </button>
@@ -189,7 +189,7 @@ export function ExportContacts() {
         </Card>
         <Card>
           <CardHeader title="Recent exports" />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {[["all-contacts.csv", "2 days ago", "18,420 rows"], ["vip-members.xlsx", "1 week ago", "1,240 rows"], ["accra-region.csv", "2 weeks ago", "9,630 rows"]].map(([f, t, r]) => (
               <div key={f} className="flex items-center justify-between px-5 py-3">
                 <div className="flex items-center gap-3"><FileText size={18} className="text-navy-500" /><div><p className="text-sm font-medium text-navy-900">{f}</p><p className="text-xs text-navy-600">{r} &middot; {t}</p></div></div>

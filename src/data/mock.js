@@ -2,7 +2,7 @@
 // Nexbridge Connect — mock data layer (frontend demo only).
 // No network, no backend. All values are illustrative.
 // ─────────────────────────────────────────────────────────────
-const PALETTE = { brand: "#ef6a43", blue: "#f59e78", navy: "#6b4a37", green: "#2f8f5b", amber: "#c98a2a", red: "#c23b2e", slate: "#a99e97" };
+const PALETTE = { brand: "#0d6b5b", blue: "#e9a52c", navy: "#3a4543", green: "#3fb784", amber: "#e0a12b", red: "#d14343", slate: "#aeb8b6" };
 export const COLORS = PALETTE;
 
 let seed = 20260118;
@@ -200,4 +200,12 @@ export const TEAM = [
   { id: "tm2", name: "Ama Owusu", email: "ama.owusu@horizonretail.gh", role: "Administrator", status: "active", lastActive: minsAgo(50) },
   { id: "tm3", name: "Yaw Boateng", email: "yaw.boateng@horizonretail.gh", role: "Campaign Manager", status: "active", lastActive: daysAgo(1) },
   { id: "tm4", name: "Akua Asante", email: "akua.asante@horizonretail.gh", role: "Analyst (read-only)", status: "invited", lastActive: null },
+];
+
+// Share of today's traffic per mobile network, with each route's delivery rate.
+export const NETWORK_SPLIT = [
+  { id: "mtn", name: "MTN", share: 58, deliveryRate: 96.1 },
+  { id: "telecel", name: "Telecel", share: 22, deliveryRate: 93.4 },
+  { id: "airteltigo", name: "AirtelTigo", share: 16, deliveryRate: 91.8 },
+  { id: "other", name: "Other", share: 4, deliveryRate: 88.5 },
 ];

@@ -46,7 +46,7 @@ function Composer({ value, onChange, variables }) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-navy-600"><Variable size={13} /> Insert:</span>
           {["{name}", "{first_name}", "{amount}", "{code}", "{link}"].map((v) => (
-            <button key={v} onClick={() => insert(v)} className="rounded-md bg-surface-sunken px-2 py-1 text-xs font-medium text-navy-700 hover:bg-[#e7ddd1]">{v}</button>
+            <button key={v} onClick={() => insert(v)} className="rounded-md bg-surface-sunken px-2 py-1 text-xs font-medium text-navy-700 hover:bg-[#dfe3e1]">{v}</button>
           ))}
         </div>
       )}
@@ -144,7 +144,7 @@ export function QuickSms() {
         <div className="grid gap-3 sm:grid-cols-2">
           {TEMPLATES.map((t) => (
             <button key={t.id} onClick={() => { setMessage(t.body); setTplOpen(false); toast.info("Template inserted"); }}
-              className="rounded-xl border border-[#efe7dd] p-4 text-left hover:border-brand-300 hover:bg-brand-50/40">
+              className="rounded-xl border border-[#e5e8e6] p-4 text-left hover:border-brand-300 hover:bg-brand-50/40">
               <div className="flex items-center justify-between"><span className="text-sm font-semibold text-navy-900">{t.name}</span><Badge tone="blue">{t.category}</Badge></div>
               <p className="mt-1.5 line-clamp-2 text-xs text-navy-600">{t.body}</p>
             </button>
@@ -209,9 +209,9 @@ export function BulkSms() {
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-navy-900">Select contact groups</h3>
                   {GROUPS.map((g) => (
-                    <label key={g.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${groups.includes(g.id) ? "border-brand-400 bg-brand-50/50" : "border-[#efe7dd] hover:bg-surface-muted"}`}>
+                    <label key={g.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${groups.includes(g.id) ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6] hover:bg-surface-muted"}`}>
                       <div className="flex items-center gap-3">
-                        <input type="checkbox" checked={groups.includes(g.id)} onChange={() => toggle(g.id)} className="h-4 w-4 rounded border-[#e0d8cf] text-brand-600" />
+                        <input type="checkbox" checked={groups.includes(g.id)} onChange={() => toggle(g.id)} className="h-4 w-4 rounded border-[#d7dcd9] text-brand-600" />
                         <span className="grid h-9 w-9 place-items-center rounded-lg bg-surface-sunken text-navy-700"><Users2 size={17} /></span>
                         <div><p className="text-sm font-medium text-navy-900">{g.name}</p><p className="text-xs text-navy-600">Updated {relTime(g.updated)}</p></div>
                       </div>
@@ -224,7 +224,7 @@ export function BulkSms() {
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-navy-900">Choose a sender ID</h3>
                   {approvedSenders.map((s) => (
-                    <label key={s.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 ${sender === s.name ? "border-brand-400 bg-brand-50/50" : "border-[#efe7dd] hover:bg-surface-muted"}`}>
+                    <label key={s.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 ${sender === s.name ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6] hover:bg-surface-muted"}`}>
                       <div className="flex items-center gap-3">
                         <input type="radio" name="snd" checked={sender === s.name} onChange={() => setSender(s.name)} className="text-brand-600" />
                         <div><p className="text-sm font-medium text-navy-900">{s.name}</p><p className="text-xs text-navy-600">{s.purpose}</p></div>
@@ -238,22 +238,22 @@ export function BulkSms() {
                 <div className="space-y-4">
                   <Field label="Campaign name" required><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="November Promo 2026" /></Field>
                   <Field label="Message"><Composer value={message} onChange={setMessage} variables /></Field>
-                  <label className="flex items-center gap-2 text-sm text-navy-800"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="rounded border-[#e0d8cf]" /> Schedule for later</label>
+                  <label className="flex items-center gap-2 text-sm text-navy-800"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="rounded border-[#d7dcd9]" /> Schedule for later</label>
                   {schedule && <Field label="Send at"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>}
                 </div>
               )}
               {step === 3 && (
                 <div className="space-y-4">
                   <h3 className="text-sm font-semibold text-navy-900">Review campaign</h3>
-                  <dl className="grid gap-px overflow-hidden rounded-xl border border-[#efe7dd] bg-surface-sunken text-sm sm:grid-cols-2">
+                  <dl className="grid gap-px overflow-hidden rounded-xl border border-[#e5e8e6] bg-surface-sunken text-sm sm:grid-cols-2">
                     {[["Campaign", name || "Not set"], ["Sender ID", sender], ["Groups", groups.length], ["Audience", fmtInt(audience)], ["Segments / msg", seg.segments], ["Estimated credits", fmtInt(cost)], ["Delivery", schedule ? `Scheduled ${when ? fmtDateTime(when) : ""}` : "Send immediately"]].map(([k, v]) => (
                       <div key={k} className="bg-white px-4 py-3"><dt className="text-xs text-navy-600">{k}</dt><dd className="mt-0.5 font-medium text-navy-900">{v}</dd></div>
                     ))}
                   </dl>
-                  <div className="rounded-xl bg-surface-muted p-4"><p className="text-xs font-semibold uppercase tracking-wide text-navy-500">Message</p><p className="mt-1 text-sm text-navy-800">{message || "No message yet"}</p></div>
+                  <div className="rounded-xl bg-surface-muted p-4"><p className="text-[12.5px] font-medium text-navy-500">Message</p><p className="mt-1 text-sm text-navy-800">{message || "No message yet"}</p></div>
                 </div>
               )}
-              <div className="mt-6 flex items-center justify-between border-t border-[#f3ece3] pt-4">
+              <div className="mt-6 flex items-center justify-between border-t border-[#eef0ee] pt-4">
                 <Button variant="ghost" icon={ChevronLeft} disabled={step === 0} onClick={() => setStep((s) => s - 1)}>Back</Button>
                 {step < 3
                   ? <Button icon={ChevronRight} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</Button>
@@ -323,7 +323,7 @@ export function Campaigns() {
               ))}
             </div>
             <div><div className="mb-1 flex justify-between text-sm"><span className="text-navy-600">Delivery rate</span><span className="font-semibold">{detail.deliveredPct}%</span></div><Progress value={detail.deliveredPct} tone="green" /></div>
-            <div className="flex items-center justify-between rounded-xl border border-[#efe7dd] p-3 text-sm"><span className="text-navy-600">Status</span><Badge status={detail.status} /></div>
+            <div className="flex items-center justify-between rounded-xl border border-[#e5e8e6] p-3 text-sm"><span className="text-navy-600">Status</span><Badge status={detail.status} /></div>
           </div>
         )}
       </Modal>
@@ -384,7 +384,7 @@ export function Templates() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {loading ? Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} className="flex flex-col">
-            <div className="flex items-start justify-between border-b border-[#f3ece3] p-4">
+            <div className="flex items-start justify-between border-b border-[#eef0ee] p-4">
               <div className="space-y-2"><Skeleton className="h-4 w-32" /><Skeleton className="h-4 w-20 rounded-full" /></div>
               <Skeleton className="h-5 w-16" />
             </div>
@@ -394,7 +394,7 @@ export function Templates() {
           const seg = smsSegments(t.body);
           return (
             <Card key={t.id} className="flex flex-col">
-              <div className="flex items-start justify-between border-b border-[#f3ece3] p-4">
+              <div className="flex items-start justify-between border-b border-[#eef0ee] p-4">
                 <div><p className="text-sm font-semibold text-navy-900">{t.name}</p><Badge tone="blue" className="mt-1">{t.category}</Badge></div>
                 <div className="flex gap-1">
                   <button aria-label="Copy template" onClick={() => { navigator.clipboard?.writeText(t.body); toast.info("Copied"); }} className="rounded-lg p-1.5 text-navy-500 hover:bg-surface-sunken hover:text-navy-700"><Copy size={15} /></button>

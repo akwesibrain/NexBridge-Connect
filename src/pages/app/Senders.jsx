@@ -52,7 +52,7 @@ export function Senders() {
               </div>
               <Skeleton className="h-5 w-20 rounded-full" />
             </div>
-            <div className="mt-4 border-t border-[#f3ece3] pt-3"><Skeleton className="h-3 w-48" /></div>
+            <div className="mt-4 border-t border-[#eef0ee] pt-3"><Skeleton className="h-3 w-48" /></div>
           </Card>
         )) : items.map((s) => (
           <Card key={s.id} className="p-5">
@@ -69,7 +69,7 @@ export function Senders() {
             {s.status === "rejected" && s.reason && (
               <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-700"><AlertTriangle size={14} className="mt-0.5 shrink-0" /> {s.reason}</div>
             )}
-            <div className="mt-4 flex items-center justify-between border-t border-[#f3ece3] pt-3 text-xs text-navy-600">
+            <div className="mt-4 flex items-center justify-between border-t border-[#eef0ee] pt-3 text-xs text-navy-600">
               <span>Registered {fmtDate(s.created)} &middot; {fmtInt(s.messages)} sent</span>
               <button onClick={() => setDel(s)} className="inline-flex items-center gap-1 text-navy-500 hover:text-red-600"><Trash2 size={14} /> Remove</button>
             </div>

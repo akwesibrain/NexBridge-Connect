@@ -15,7 +15,7 @@ import { relTime } from "../../lib/format";
 import { ORG, TEAM } from "../../data/mock";
 
 function SectionSave({ onSave }) {
-  return <div className="flex justify-end border-t border-[#f3ece3] px-5 py-4"><Button icon={Save} onClick={onSave}>Save changes</Button></div>;
+  return <div className="flex justify-end border-t border-[#eef0ee] px-5 py-4"><Button icon={Save} onClick={onSave}>Save changes</Button></div>;
 }
 
 export function Profile() {
@@ -140,7 +140,7 @@ export function Notifications() {
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="Notification types" />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {rows.map(([k, t, d]) => (
               <div key={k} className="flex items-center justify-between px-5 py-4">
                 <div><p className="text-sm font-medium text-navy-900">{t}</p><p className="text-xs text-navy-600">{d}</p></div>
@@ -190,7 +190,7 @@ export function Security() {
         <Card className="h-fit">
           <CardHeader title="Two-factor authentication" />
           <CardBody>
-            <div className="flex items-center justify-between rounded-xl border border-[#efe7dd] p-4">
+            <div className="flex items-center justify-between rounded-xl border border-[#e5e8e6] p-4">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><ShieldCheck size={19} /></span>
                 <div><p className="text-sm font-medium text-navy-900">Authenticator app</p><p className="text-xs text-navy-600">{twoFA ? "Enabled" : "Disabled"}</p></div>
@@ -201,7 +201,7 @@ export function Security() {
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader title="Active sessions" action={<Button size="sm" variant="outline" icon={LogOut} onClick={() => toast.success("Signed out other sessions (demo)")}>Sign out all others</Button>} />
-          <div className="divide-y divide-[#f6f1ea]">
+          <div className="divide-y divide-[#f1f3f1]">
             {sessions.map((s) => (
               <div key={s.id} className="flex items-center justify-between px-5 py-3.5">
                 <div className="flex items-center gap-3">
