@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Send, Trash2, Eye, Layers, Users2, CheckCircle2, Clock, FileText, Plus, Variable,
-  ChevronRight, ChevronLeft, CalendarClock, Megaphone, Save, Smartphone, Pencil, Copy,
+  ChevronRight, ChevronLeft, CalendarClock, Megaphone, Save, Pencil, Copy,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
-import StatCard from "../../components/ui/StatCard";
+import StatCard, { StatGroup } from "../../components/ui/StatCard";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
@@ -32,21 +32,18 @@ function Composer({ value, onChange, variables }) {
   return (
     <div>
       <Textarea rows={6} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Type your message…" />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-navy-600">
-        <div className="flex flex-wrap items-center gap-3">
-          <span>{seg.length} chars</span>
-          <span className="text-navy-300">|</span>
-          <span>{seg.segments} segment{seg.segments === 1 ? "" : "s"}</span>
-          <span className="text-navy-300">|</span>
-          <span>{seg.perSegment - (seg.length % seg.perSegment || seg.perSegment)} left in segment</span>
-          {seg.unicode && <Badge tone="amber">Unicode (70/segment)</Badge>}
-        </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-navy-500">
+        <span><span className="font-medium text-navy-800 tabular">{seg.length}</span> characters</span>
+        <span><span className="font-medium text-navy-800 tabular">{seg.segments}</span> segment{seg.segments === 1 ? "" : "s"}</span>
+        <span><span className="font-medium text-navy-800 tabular">{seg.perSegment - (seg.length % seg.perSegment || seg.perSegment)}</span> left in this segment</span>
+        {seg.unicode && <Badge tone="amber">Unicode, 70 per segment</Badge>}
       </div>
       {variables && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-navy-600"><Variable size={13} /> Insert:</span>
-          {["{name}", "{first_name}", "{amount}", "{code}", "{link}"].map((v) => (
-            <button key={v} onClick={() => insert(v)} className="rounded-md bg-surface-sunken px-2 py-1 text-xs font-medium text-navy-700 hover:bg-[#dfe3e1]">{v}</button>
+          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-navy-500"><Variable size={13} /> Insert variable</span>
+          {["{name}", "{first_name}", "{amount}", "{code}", "{link}"].map((variableToken) => (
+            <button key={variableToken} type="button" onClick={() => insert(variableToken)}
+              className="rounded-md border border-line bg-white px-2 py-0.5 font-mono text-[11.5px] text-brand-700 transition hover:border-brand-200 hover:bg-brand-50">{variableToken}</button>
           ))}
         </div>
       )}
@@ -56,17 +53,36 @@ function Composer({ value, onChange, variables }) {
 
 function PhonePreview({ sender, message }) {
   return (
-    <div className="mx-auto w-full max-w-[240px]">
-      <div className="rounded-[2rem] border-[7px] border-navy-900 bg-navy-900 p-2 shadow-pop">
-        <div className="rounded-[1.4rem] bg-surface-sunken p-3">
-          <p className="mb-2 text-center text-[11px] font-semibold text-navy-700">{sender || "SENDER"}</p>
-          <div className="min-h-[120px] rounded-2xl rounded-tl-sm bg-white p-3 text-[12px] leading-relaxed text-navy-800 shadow-sm">
-            {message || <span className="text-navy-500">Your message preview appears here…</span>}
+    <div className="mx-auto w-full max-w-[250px]">
+      <div className="rounded-[2.2rem] bg-night p-[7px] shadow-pop ring-1 ring-black/5">
+        <div className="overflow-hidden rounded-[1.8rem] bg-white">
+          <div className="flex flex-col items-center border-b border-line bg-surface-muted/80 px-4 pb-3 pt-5">
+            <span className="mb-3 h-1 w-14 rounded-full bg-navy-200" />
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-navy-200 font-display text-[12px] font-semibold text-navy-600">{(sender || "S").slice(0, 1)}</span>
+            <p className="mt-1.5 text-[12px] font-semibold text-navy-900">{sender || "Sender"}</p>
           </div>
-          <p className="mt-1.5 text-right text-[11px] text-navy-600">now</p>
+          <div className="min-h-[190px] px-3 py-4">
+            <p className="mb-2 text-center text-[10.5px] text-navy-400">Text message, now</p>
+            <div className="max-w-[88%] whitespace-pre-wrap break-words rounded-[18px] rounded-bl-[6px] bg-navy-100 px-3.5 py-2.5 text-[12.5px] leading-snug text-navy-900">
+              {message || <span className="text-navy-400">Your message preview appears here.</span>}
+            </div>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function SummaryRows({ rows }) {
+  return (
+    <dl className="divide-y divide-line-soft">
+      {rows.map(([rowLabel, rowValue]) => (
+        <div key={rowLabel} className="flex items-center justify-between py-2.5 text-sm">
+          <dt className="text-navy-500">{rowLabel}</dt>
+          <dd className="font-medium text-navy-900 tabular">{rowValue}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -123,30 +139,27 @@ export function QuickSms() {
           </Card>
         </div>
 
-        <div className="space-y-5">
-          <Card><CardBody><PhonePreview sender={sender} message={message} /></CardBody></Card>
-          <Card>
-            <CardHeader title="Summary" />
-            <CardBody className="space-y-2.5 text-sm">
-              {[["Recipients", fmtInt(count)], ["Segments / msg", seg.segments], ["Encoding", seg.unicode ? "Unicode" : "GSM-7"], ["Estimated credits", fmtInt(cost)]].map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between"><span className="text-navy-600">{k}</span><span className="font-semibold text-navy-900">{v}</span></div>
-              ))}
-              <div className="flex gap-2 pt-2">
-                <Button variant="outline" className="flex-1" disabled={sending} onClick={() => { setRecipients(""); setMessage(""); }}>Clear</Button>
-                <Button className="flex-1" icon={Send} loading={sending} onClick={send}>{sending ? "Sending…" : "Send"}</Button>
-              </div>
-            </CardBody>
-          </Card>
-        </div>
+        <Card className="h-fit overflow-hidden lg:sticky lg:top-0">
+          <div className="bg-surface-muted/70 px-5 py-7"><PhonePreview sender={sender} message={message} /></div>
+          <div className="border-t border-line p-5">
+            <p className="text-[13px] text-navy-500">This send will use</p>
+            <p className="mt-1 font-display text-[32px] font-semibold leading-none tracking-display text-navy-900 tabular">{fmtInt(cost)} <span className="text-base font-medium tracking-normal text-navy-500">credits</span></p>
+            <div className="mt-4"><SummaryRows rows={[["Recipients", fmtInt(count)], ["Segments per message", seg.segments], ["Encoding", seg.unicode ? "Unicode" : "GSM-7"], ["Balance after send", fmtInt(Math.max(0, ORG.credits - cost))]]} /></div>
+            <div className="mt-4 flex gap-2">
+              <Button variant="outline" disabled={sending} onClick={() => { setRecipients(""); setMessage(""); }}>Clear</Button>
+              <Button className="flex-1" icon={Send} loading={sending} onClick={send}>{sending ? "Sending…" : "Send message"}</Button>
+            </div>
+          </div>
+        </Card>
       </div>
 
       <Modal open={tplOpen} onClose={() => setTplOpen(false)} title="Choose a template" size="lg">
         <div className="grid gap-3 sm:grid-cols-2">
           {TEMPLATES.map((t) => (
             <button key={t.id} onClick={() => { setMessage(t.body); setTplOpen(false); toast.info("Template inserted"); }}
-              className="rounded-xl border border-[#e5e8e6] p-4 text-left hover:border-brand-300 hover:bg-brand-50/40">
-              <div className="flex items-center justify-between"><span className="text-sm font-semibold text-navy-900">{t.name}</span><Badge tone="blue">{t.category}</Badge></div>
-              <p className="mt-1.5 line-clamp-2 text-xs text-navy-600">{t.body}</p>
+              className="rounded-xl border border-line p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40">
+              <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-navy-900">{t.name}</span><Badge tone="navy">{t.category}</Badge></div>
+              <p className="mt-2 line-clamp-2 text-[13px] text-navy-600">{t.body}</p>
             </button>
           ))}
         </div>
@@ -187,19 +200,17 @@ export function BulkSms() {
     <>
       <PageHeader title="Bulk SMS" subtitle="Create and send a campaign to your contact groups." />
       {/* Stepper */}
-      <div className="mb-6 flex items-center">
-        {STEPS.map((s, i) => (
-          <div key={s} className="flex flex-1 items-center last:flex-none">
-            <div className="flex items-center gap-2">
-              <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${i < step ? "bg-brand-600 text-white" : i === step ? "bg-brand-600 text-white ring-4 ring-brand-100" : "bg-surface-sunken text-navy-600"}`}>
-                {i < step ? <CheckCircle2 size={16} /> : i + 1}
-              </span>
-              <span className={`hidden text-sm font-medium sm:block ${i <= step ? "text-navy-900" : "text-navy-500"}`}>{s}</span>
-            </div>
-            {i < STEPS.length - 1 && <div className={`mx-3 h-0.5 flex-1 rounded ${i < step ? "bg-brand-500" : "bg-surface-sunken"}`} />}
-          </div>
+      <ol className="mb-6 grid grid-cols-4 gap-2" aria-label="Campaign steps">
+        {STEPS.map((stepLabel, stepIndex) => (
+          <li key={stepLabel} aria-current={stepIndex === step ? "step" : undefined}>
+            <div className={`h-1 rounded-full transition-colors ${stepIndex <= step ? "bg-brand-600" : "bg-navy-200"}`} />
+            <p className={`mt-2.5 flex items-center gap-1.5 text-[13px] font-medium ${stepIndex === step ? "text-navy-900" : stepIndex < step ? "text-brand-700" : "text-navy-400"}`}>
+              {stepIndex < step ? <CheckCircle2 size={14} /> : <span className="tabular">{stepIndex + 1}.</span>}
+              <span className={stepIndex === step ? "" : "hidden sm:inline"}>{stepLabel}</span>
+            </p>
+          </li>
         ))}
-      </div>
+      </ol>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
@@ -207,27 +218,27 @@ export function BulkSms() {
             <CardBody>
               {step === 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-navy-900">Select contact groups</h3>
+                  <h3 className="font-sans text-[15px] font-semibold text-navy-900">Who should receive this?</h3>
                   {GROUPS.map((g) => (
-                    <label key={g.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${groups.includes(g.id) ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6] hover:bg-surface-muted"}`}>
+                    <label key={g.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${groups.includes(g.id) ? "border-brand-500 bg-brand-50/60 ring-1 ring-brand-500" : "border-line hover:border-line-strong hover:bg-surface-muted/60"}`}>
                       <div className="flex items-center gap-3">
-                        <input type="checkbox" checked={groups.includes(g.id)} onChange={() => toggle(g.id)} className="h-4 w-4 rounded border-[#d7dcd9] text-brand-600" />
-                        <span className="grid h-9 w-9 place-items-center rounded-lg bg-surface-sunken text-navy-700"><Users2 size={17} /></span>
-                        <div><p className="text-sm font-medium text-navy-900">{g.name}</p><p className="text-xs text-navy-600">Updated {relTime(g.updated)}</p></div>
+                        <input type="checkbox" checked={groups.includes(g.id)} onChange={() => toggle(g.id)} className="h-4 w-4 rounded border-line-strong accent-brand-600" />
+                        <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-navy-600"><Users2 size={16} /></span>
+                        <div><p className="text-sm font-medium text-navy-900">{g.name}</p><p className="text-[12.5px] text-navy-500">Updated {relTime(g.updated)}</p></div>
                       </div>
-                      <span className="text-sm font-semibold text-navy-900">{fmtInt(g.count)}</span>
+                      <span className="text-sm font-semibold text-navy-900 tabular">{fmtInt(g.count)} <span className="font-normal text-navy-500">contacts</span></span>
                     </label>
                   ))}
                 </div>
               )}
               {step === 1 && (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-navy-900">Choose a sender ID</h3>
+                  <h3 className="font-sans text-[15px] font-semibold text-navy-900">Which name should it come from?</h3>
                   {approvedSenders.map((s) => (
-                    <label key={s.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 ${sender === s.name ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6] hover:bg-surface-muted"}`}>
+                    <label key={s.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${sender === s.name ? "border-brand-500 bg-brand-50/60 ring-1 ring-brand-500" : "border-line hover:border-line-strong hover:bg-surface-muted/60"}`}>
                       <div className="flex items-center gap-3">
-                        <input type="radio" name="snd" checked={sender === s.name} onChange={() => setSender(s.name)} className="text-brand-600" />
-                        <div><p className="text-sm font-medium text-navy-900">{s.name}</p><p className="text-xs text-navy-600">{s.purpose}</p></div>
+                        <input type="radio" name="snd" checked={sender === s.name} onChange={() => setSender(s.name)} className="accent-brand-600" />
+                        <div><p className="font-mono text-[13px] font-medium text-navy-900">{s.name}</p><p className="text-[12.5px] text-navy-500">{s.purpose}</p></div>
                       </div>
                       <Badge status="approved" />
                     </label>
@@ -238,42 +249,38 @@ export function BulkSms() {
                 <div className="space-y-4">
                   <Field label="Campaign name" required><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="November Promo 2026" /></Field>
                   <Field label="Message"><Composer value={message} onChange={setMessage} variables /></Field>
-                  <label className="flex items-center gap-2 text-sm text-navy-800"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="rounded border-[#d7dcd9]" /> Schedule for later</label>
+                  <label className="flex items-center gap-2 text-sm text-navy-800"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="h-4 w-4 rounded border-line-strong accent-brand-600" /> Schedule for later</label>
                   {schedule && <Field label="Send at"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>}
                 </div>
               )}
               {step === 3 && (
                 <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-navy-900">Review campaign</h3>
-                  <dl className="grid gap-px overflow-hidden rounded-xl border border-[#e5e8e6] bg-surface-sunken text-sm sm:grid-cols-2">
+                  <h3 className="font-sans text-[15px] font-semibold text-navy-900">Review before you send</h3>
+                  <dl className="grid gap-px overflow-hidden rounded-xl border border-line bg-line text-sm sm:grid-cols-2">
                     {[["Campaign", name || "Not set"], ["Sender ID", sender], ["Groups", groups.length], ["Audience", fmtInt(audience)], ["Segments / msg", seg.segments], ["Estimated credits", fmtInt(cost)], ["Delivery", schedule ? `Scheduled ${when ? fmtDateTime(when) : ""}` : "Send immediately"]].map(([k, v]) => (
-                      <div key={k} className="bg-white px-4 py-3"><dt className="text-xs text-navy-600">{k}</dt><dd className="mt-0.5 font-medium text-navy-900">{v}</dd></div>
+                      <div key={k} className="bg-white px-4 py-3"><dt className="text-[12.5px] text-navy-500">{k}</dt><dd className="mt-0.5 font-medium text-navy-900">{v}</dd></div>
                     ))}
                   </dl>
-                  <div className="rounded-xl bg-surface-muted p-4"><p className="text-[12.5px] font-medium text-navy-500">Message</p><p className="mt-1 text-sm text-navy-800">{message || "No message yet"}</p></div>
+                  <div className="rounded-xl border border-line bg-surface-muted/60 p-4"><p className="text-[12.5px] font-medium text-navy-500">Message</p><p className="mt-1 whitespace-pre-wrap text-sm text-navy-800">{message || "No message yet"}</p></div>
                 </div>
               )}
-              <div className="mt-6 flex items-center justify-between border-t border-[#eef0ee] pt-4">
+              <div className="-mx-5 -mb-5 mt-6 flex items-center justify-between border-t border-line bg-surface-muted/60 px-5 py-3.5">
                 <Button variant="ghost" icon={ChevronLeft} disabled={step === 0} onClick={() => setStep((s) => s - 1)}>Back</Button>
                 {step < 3
-                  ? <Button icon={ChevronRight} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</Button>
+                  ? <Button iconRight={ChevronRight} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</Button>
                   : <div className="flex gap-2"><Button variant="outline" icon={Save} disabled={launching} onClick={() => toast.info("Saved as draft (demo)")}>Save draft</Button><Button icon={schedule ? CalendarClock : Send} loading={launching} onClick={launch}>{launching ? (schedule ? "Scheduling…" : "Launching…") : (schedule ? "Schedule" : "Launch campaign")}</Button></div>}
               </div>
             </CardBody>
           </Card>
         </div>
-        <div className="space-y-5">
-          <Card><CardBody><PhonePreview sender={sender} message={message} /></CardBody></Card>
-          <Card>
-            <CardHeader title="Estimate" />
-            <CardBody className="space-y-2.5 text-sm">
-              {[["Groups selected", groups.length], ["Audience size", fmtInt(audience)], ["Segments / msg", seg.segments], ["Estimated credits", fmtInt(cost)]].map(([k, v]) => (
-                <div key={k} className="flex justify-between"><span className="text-navy-600">{k}</span><span className="font-semibold text-navy-900">{v}</span></div>
-              ))}
-              <div className="mt-2 rounded-lg bg-brand-50 p-3 text-xs text-brand-700">Balance after send: {fmtInt(Math.max(0, ORG.credits - cost))} credits</div>
-            </CardBody>
-          </Card>
-        </div>
+        <Card className="h-fit overflow-hidden">
+          <div className="bg-surface-muted/70 px-5 py-7"><PhonePreview sender={sender} message={message} /></div>
+          <div className="border-t border-line p-5">
+            <p className="text-[13px] text-navy-500">Estimated cost</p>
+            <p className="mt-1 font-display text-[32px] font-semibold leading-none tracking-display text-navy-900 tabular">{fmtInt(cost)} <span className="text-base font-medium tracking-normal text-navy-500">credits</span></p>
+            <div className="mt-4"><SummaryRows rows={[["Groups selected", groups.length], ["Audience size", fmtInt(audience)], ["Segments per message", seg.segments], ["Balance after send", fmtInt(Math.max(0, ORG.credits - cost))]]} /></div>
+          </div>
+        </Card>
       </div>
     </>
   );
@@ -288,10 +295,10 @@ export function Campaigns() {
   const counts = (s) => CAMPAIGNS.filter((c) => c.status === s).length;
 
   const columns = [
-    { key: "name", header: "Campaign", render: (r) => <div><p className="font-medium text-navy-900">{r.name}</p><p className="text-xs text-navy-600">{r.sender} &middot; {fmtDate(r.created)}</p></div> },
-    { key: "recipients", header: "Recipients", align: "right", render: (r) => fmtInt(r.recipients) },
-    { key: "deliveredPct", header: "Delivered", render: (r) => <div className="flex items-center gap-2"><Progress value={r.deliveredPct} tone="green" className="w-20" /><span className="text-xs text-navy-600">{r.deliveredPct}%</span></div> },
-    { key: "failed", header: "Failed", align: "right", render: (r) => <span className="text-red-600">{fmtInt(r.failed)}</span> },
+    { key: "name", header: "Campaign", render: (r) => <div><p className="font-medium text-navy-900">{r.name}</p><p className="text-[12.5px] text-navy-500"><span className="font-mono text-[11.5px]">{r.sender}</span>, {fmtDate(r.created)}</p></div> },
+    { key: "recipients", header: "Recipients", align: "right", render: (r) => <span className="tabular">{fmtInt(r.recipients)}</span> },
+    { key: "deliveredPct", header: "Delivered", render: (r) => <div className="flex items-center gap-2.5"><Progress value={r.deliveredPct} tone="green" className="w-20" /><span className="w-9 text-xs text-navy-600 tabular">{r.deliveredPct}%</span></div> },
+    { key: "failed", header: "Failed", align: "right", render: (r) => <span className={r.failed ? "text-red-700 tabular" : "text-navy-400 tabular"}>{fmtInt(r.failed)}</span> },
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
     { key: "id", header: "", sortable: false, align: "right", render: (r) => <Button size="sm" variant="ghost" icon={Eye} onClick={() => setDetail(r)}>View</Button> },
   ];
@@ -300,12 +307,12 @@ export function Campaigns() {
     <>
       <PageHeader title="Campaigns" subtitle="Monitor and manage your bulk messaging campaigns."
         actions={<Button as={Link} to="/app/bulk-sms" icon={Plus}>New campaign</Button>} />
-      <div className="mb-5 grid gap-4 sm:grid-cols-4">
+      <StatGroup columns={4} className="mb-5">
         <StatCard label="Total campaigns" value={CAMPAIGNS.length} icon={Megaphone} tone="brand" />
         <StatCard label="Completed" value={counts("completed")} icon={CheckCircle2} tone="green" />
         <StatCard label="Scheduled" value={counts("scheduled")} icon={CalendarClock} tone="amber" />
         <StatCard label="Drafts" value={counts("draft")} icon={FileText} tone="navy" />
-      </div>
+      </StatGroup>
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[
         { id: "all", label: "All", count: CAMPAIGNS.length }, { id: "completed", label: "Completed", count: counts("completed") },
         { id: "scheduled", label: "Scheduled", count: counts("scheduled") }, { id: "processing", label: "Processing", count: counts("processing") },
@@ -319,11 +326,11 @@ export function Campaigns() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[["Recipients", fmtInt(detail.recipients)], ["Delivered", fmtInt(detail.delivered)], ["Failed", fmtInt(detail.failed)], ["Pending", fmtInt(detail.pending)]].map(([k, v]) => (
-                <div key={k} className="rounded-xl bg-surface-muted p-3"><p className="text-xs text-navy-600">{k}</p><p className="mt-1 text-lg font-bold text-navy-900">{v}</p></div>
+                <div key={k} className="rounded-xl border border-line bg-surface-muted/60 p-3.5"><p className="text-[12.5px] text-navy-500">{k}</p><p className="mt-1 font-display text-xl font-semibold tracking-[-0.02em] text-navy-900 tabular">{v}</p></div>
               ))}
             </div>
-            <div><div className="mb-1 flex justify-between text-sm"><span className="text-navy-600">Delivery rate</span><span className="font-semibold">{detail.deliveredPct}%</span></div><Progress value={detail.deliveredPct} tone="green" /></div>
-            <div className="flex items-center justify-between rounded-xl border border-[#e5e8e6] p-3 text-sm"><span className="text-navy-600">Status</span><Badge status={detail.status} /></div>
+            <div><div className="mb-2 flex justify-between text-sm"><span className="text-navy-500">Delivery rate</span><span className="font-semibold text-navy-900 tabular">{detail.deliveredPct}%</span></div><Progress value={detail.deliveredPct} tone="green" /></div>
+            <div className="flex items-center justify-between border-t border-line pt-4 text-sm"><span className="text-navy-500">Status</span><Badge status={detail.status} /></div>
           </div>
         )}
       </Modal>
@@ -337,9 +344,9 @@ export function Scheduled() {
   const rows = SCHEDULED;
   const columns = [
     { key: "name", header: "Campaign", render: (r) => <span className="font-medium text-navy-900">{r.name}</span> },
-    { key: "sender", header: "Sender" },
-    { key: "recipients", header: "Recipients", align: "right", render: (r) => fmtInt(r.recipients) },
-    { key: "scheduledAt", header: "Scheduled for", render: (r) => <span className="inline-flex items-center gap-1.5 text-navy-800"><CalendarClock size={14} className="text-amber-500" /> {fmtDateTime(r.scheduledAt)}</span> },
+    { key: "sender", header: "Sender", render: (r) => <span className="font-mono text-[12px] text-navy-600">{r.sender}</span> },
+    { key: "recipients", header: "Recipients", align: "right", render: (r) => <span className="tabular">{fmtInt(r.recipients)}</span> },
+    { key: "scheduledAt", header: "Sends on", render: (r) => <span className="inline-flex items-center gap-2 text-navy-800"><CalendarClock size={14} className="text-navy-400" /> {fmtDateTime(r.scheduledAt)}</span> },
     { key: "status", header: "Status", render: () => <Badge status="scheduled" /> },
     { key: "id", header: "", sortable: false, align: "right", render: () => (
       <div className="flex justify-end gap-1">
@@ -350,7 +357,7 @@ export function Scheduled() {
   ];
   return (
     <>
-      <PageHeader title="Scheduled Messages" subtitle="Campaigns queued to send automatically."
+      <PageHeader title="Scheduled messages" subtitle="Campaigns queued to send automatically."
         actions={<Button as={Link} to="/app/bulk-sms" icon={Plus}>Schedule campaign</Button>} />
       {rows.length ? <DataTable columns={columns} rows={rows} searchKeys={["name", "sender"]} />
         : <EmptyState icon={CalendarClock} title="Nothing scheduled" message="Scheduled campaigns will appear here." />}
@@ -379,12 +386,12 @@ export function Templates() {
 
   return (
     <>
-      <PageHeader title="Message Templates" subtitle="Reusable message content with personalization variables."
+      <PageHeader title="Templates" subtitle="Reusable message content with personalization variables."
         actions={<Button icon={Plus} onClick={openNew}>New template</Button>} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {loading ? Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} className="flex flex-col">
-            <div className="flex items-start justify-between border-b border-[#eef0ee] p-4">
+            <div className="flex items-start justify-between p-4">
               <div className="space-y-2"><Skeleton className="h-4 w-32" /><Skeleton className="h-4 w-20 rounded-full" /></div>
               <Skeleton className="h-5 w-16" />
             </div>
@@ -394,17 +401,26 @@ export function Templates() {
           const seg = smsSegments(t.body);
           return (
             <Card key={t.id} className="flex flex-col">
-              <div className="flex items-start justify-between border-b border-[#eef0ee] p-4">
-                <div><p className="text-sm font-semibold text-navy-900">{t.name}</p><Badge tone="blue" className="mt-1">{t.category}</Badge></div>
-                <div className="flex gap-1">
-                  <button aria-label="Copy template" onClick={() => { navigator.clipboard?.writeText(t.body); toast.info("Copied"); }} className="rounded-lg p-1.5 text-navy-500 hover:bg-surface-sunken hover:text-navy-700"><Copy size={15} /></button>
-                  <button aria-label="Edit template" onClick={() => openEdit(t)} className="rounded-lg p-1.5 text-navy-500 hover:bg-surface-sunken hover:text-navy-700"><Pencil size={15} /></button>
-                  <button aria-label="Delete template" onClick={() => remove(t.id)} className="rounded-lg p-1.5 text-navy-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+              <div className="flex items-start justify-between gap-3 p-4 pb-3">
+                <div><p className="text-[15px] font-semibold text-navy-900">{t.name}</p><Badge tone="navy" className="mt-1.5">{t.category}</Badge></div>
+                <div className="-mr-1 flex gap-0.5">
+                  <button aria-label="Copy template" onClick={() => { navigator.clipboard?.writeText(t.body); toast.info("Copied"); }} className="rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-800"><Copy size={15} /></button>
+                  <button aria-label="Edit template" onClick={() => openEdit(t)} className="rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-800"><Pencil size={15} /></button>
+                  <button aria-label="Delete template" onClick={() => remove(t.id)} className="rounded-lg p-1.5 text-navy-400 transition hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
                 </div>
               </div>
-              <div className="flex flex-1 flex-col p-4">
-                <p className="flex-1 text-sm text-navy-700">{t.body}</p>
-                <p className="mt-3 text-xs text-navy-500">{seg.length} chars &middot; {seg.segments} segment{seg.segments === 1 ? "" : "s"} &middot; updated {relTime(t.updated)}</p>
+              <div className="flex flex-1 flex-col px-4 pb-4">
+                <div className="flex-1">
+                  <p className="max-w-[92%] rounded-[16px] rounded-bl-[5px] bg-navy-100/80 px-3.5 py-2.5 text-[13.5px] leading-snug text-navy-800">
+                    {t.body.split(/(\{[a-z_]+\})/g).map((bodyPart, partIndex) =>
+                      /^\{[a-z_]+\}$/.test(bodyPart)
+                        ? <span key={partIndex} className="rounded bg-white px-1 font-mono text-[12px] text-brand-700">{bodyPart}</span>
+                        : <span key={partIndex}>{bodyPart}</span>)}
+                  </p>
+                </div>
+                <p className="mt-4 flex gap-3 border-t border-line pt-3 text-[12px] text-navy-500">
+                  <span>{seg.length} characters</span><span>{seg.segments} segment{seg.segments === 1 ? "" : "s"}</span><span className="ml-auto">Updated {relTime(t.updated)}</span>
+                </p>
               </div>
             </Card>
           );
@@ -424,30 +440,61 @@ export function Templates() {
 }
 
 // ── Messaging overview ──────────────────────────────────────────
+const MESSAGING_ACTIONS = [
+  { to: "/app/quick-sms", icon: Send, title: "Quick SMS", detail: "Send to one person or a short list of numbers right now." },
+  { to: "/app/bulk-sms", icon: Layers, title: "Bulk campaign", detail: "Pick contact groups, personalise the message and launch or schedule." },
+  { to: "/app/templates", icon: FileText, title: "Templates", detail: "Keep approved wording for receipts, codes and reminders." },
+  { to: "/app/scheduled", icon: CalendarClock, title: "Scheduled", detail: "See what is queued to go out and change it before it sends." },
+];
+
 export function MessagingOverview() {
-  const delivered = MESSAGES.filter((m) => m.status === "delivered").length;
+  const deliveredCount = MESSAGES.filter((m) => m.status === "delivered").length;
+  const latestCampaigns = CAMPAIGNS.filter((campaign) => campaign.status !== "draft").slice(0, 5);
   return (
     <>
-      <PageHeader title="Messaging" subtitle="Your messaging activity at a glance."
-        actions={<><Button as={Link} to="/app/bulk-sms" variant="outline" icon={Layers}>Bulk SMS</Button><Button as={Link} to="/app/quick-sms" icon={Send}>Quick SMS</Button></>} />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Sent (30d)" value="1.28M" icon={Send} tone="brand" trend={8.4} />
-        <StatCard label="Delivered" value={`${Math.round((delivered / MESSAGES.length) * 100)}%`} icon={CheckCircle2} tone="green" trend={1.2} />
+      <PageHeader title="Messaging" subtitle="Everything you send, and how it is landing."
+        actions={<><Button as={Link} to="/app/bulk-sms" variant="outline" icon={Layers}>New campaign</Button><Button as={Link} to="/app/quick-sms" icon={Send}>Quick SMS</Button></>} />
+      <StatGroup columns={4} className="mb-6">
+        <StatCard label="Sent, last 30 days" value="1.28M" icon={Send} tone="brand" trend={8.4} />
+        <StatCard label="Delivered" value={`${Math.round((deliveredCount / MESSAGES.length) * 100)}%`} icon={CheckCircle2} tone="green" trend={1.2} />
         <StatCard label="Pending" value={fmtInt(MESSAGES.filter((m) => m.status === "pending").length)} icon={Clock} tone="amber" />
-        <StatCard label="Templates" value={TEMPLATES.length} icon={FileText} tone="navy" />
-      </div>
-      <div className="grid gap-5 lg:grid-cols-3">
-        {[
-          { to: "/app/quick-sms", icon: Send, t: "Quick SMS", d: "Send to one or many recipients instantly." },
-          { to: "/app/bulk-sms", icon: Layers, t: "Bulk SMS", d: "Run a personalized campaign to contact groups." },
-          { to: "/app/templates", icon: FileText, t: "Templates", d: "Manage reusable message content." },
-        ].map((c) => (
-          <Link key={c.to} to={c.to}><Card className="h-full p-6 transition hover:border-brand-300 hover:shadow-pop">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600"><c.icon size={21} /></span>
-            <h3 className="mt-4 flex items-center gap-1 text-base font-semibold text-navy-900">{c.t} <ChevronRight size={16} className="text-navy-500" /></h3>
-            <p className="mt-1 text-sm text-navy-600">{c.d}</p>
-          </Card></Link>
-        ))}
+        <StatCard label="Saved templates" value={TEMPLATES.length} icon={FileText} tone="navy" />
+      </StatGroup>
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.35fr]">
+        <Card className="overflow-hidden">
+          <CardHeader title="Start something" subtitle="Pick the kind of send you need" />
+          <div className="divide-y divide-line-soft border-t border-line">
+            {MESSAGING_ACTIONS.map((action) => (
+              <Link key={action.to} to={action.to} className="group flex items-start gap-4 px-5 py-4 transition hover:bg-surface-muted/60">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-night text-gold-300"><action.icon size={18} strokeWidth={1.8} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-navy-900">{action.title}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-navy-500">{action.detail}</span>
+                </span>
+                <ChevronRight size={16} className="mt-3 shrink-0 text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-navy-700" />
+              </Link>
+            ))}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title="Latest campaigns" subtitle="Delivery against each audience"
+            action={<Button as={Link} to="/app/campaigns" size="sm" variant="ghost" iconRight={ChevronRight}>All campaigns</Button>} />
+          <div className="divide-y divide-line-soft border-t border-line">
+            {latestCampaigns.map((campaign) => (
+              <div key={campaign.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:grid-cols-[1fr_140px_auto]">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-navy-900">{campaign.name}</p>
+                  <p className="text-[12.5px] text-navy-500"><span className="tabular">{fmtInt(campaign.recipients)}</span> recipients</p>
+                </div>
+                <div className="col-span-2 row-start-2 flex items-center gap-2.5 sm:col-span-1 sm:row-start-auto">
+                  <Progress value={campaign.deliveredPct} tone="green" className="flex-1" />
+                  <span className="w-9 text-right text-xs text-navy-600 tabular">{campaign.deliveredPct}%</span>
+                </div>
+                <Badge status={campaign.status} />
+              </div>
+            ))}
+          </div>
+        </Card>
       </div>
     </>
   );

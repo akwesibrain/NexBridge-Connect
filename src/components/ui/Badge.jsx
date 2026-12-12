@@ -6,7 +6,7 @@ const TONE_CLASSES = {
   green: { pill: "bg-emerald-50 text-emerald-800 ring-emerald-200/70", dot: "bg-emerald-500" },
   amber: { pill: "bg-amber-50 text-amber-800 ring-amber-200/70", dot: "bg-amber-500" },
   red: { pill: "bg-red-50 text-red-700 ring-red-200/70", dot: "bg-red-500" },
-  navy: { pill: "bg-navy-900 text-white ring-navy-900", dot: "bg-gold-400" },
+  navy: { pill: "bg-white text-navy-700 ring-line-strong", dot: null },
   gold: { pill: "bg-gold-50 text-gold-700 ring-gold-200/80", dot: "bg-gold-400" },
 };
 
@@ -20,8 +20,8 @@ export default function Badge({ tone, status, children, className, dot = true })
   const resolvedTone = tone || statusTone[String(status || children).toLowerCase()] || "gray";
   const toneClasses = TONE_CLASSES[resolvedTone];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset", toneClasses.pill, className)}>
-      {dot && <span className={cn("h-1.5 w-1.5 rounded-full", toneClasses.dot)} aria-hidden="true" />}
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset capitalize", toneClasses.pill, className)}>
+      {dot && toneClasses.dot && <span className={cn("h-1.5 w-1.5 rounded-full", toneClasses.dot)} aria-hidden="true" />}
       {children || status}
     </span>
   );

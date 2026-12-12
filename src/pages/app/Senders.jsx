@@ -3,7 +3,7 @@ import {
   IdCard, Plus, BadgeCheck, Clock, XCircle, Trash2, AlertTriangle, Info,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
-import StatCard from "../../components/ui/StatCard";
+import StatCard, { StatGroup } from "../../components/ui/StatCard";
 import { Card } from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
@@ -33,14 +33,14 @@ export function Senders() {
 
   return (
     <>
-      <PageHeader title="Sender IDs" subtitle="Manage the branded names your messages are sent from."
+      <PageHeader title="Sender IDs" subtitle="The names people see when your messages arrive."
         actions={<Button icon={Plus} onClick={() => setOpen(true)}>Register sender ID</Button>} />
-      <div className="mb-5 grid gap-4 sm:grid-cols-4">
+      <StatGroup columns={4} className="mb-5">
         <StatCard label="Total" value={items.length} icon={IdCard} tone="brand" />
         <StatCard label="Approved" value={count("approved")} icon={BadgeCheck} tone="green" />
         <StatCard label="Pending" value={count("pending")} icon={Clock} tone="amber" />
         <StatCard label="Rejected" value={count("rejected")} icon={XCircle} tone="red" />
-      </div>
+      </StatGroup>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {loading ? Array.from({ length: 4 }).map((_, i) => (
@@ -52,27 +52,28 @@ export function Senders() {
               </div>
               <Skeleton className="h-5 w-20 rounded-full" />
             </div>
-            <div className="mt-4 border-t border-[#eef0ee] pt-3"><Skeleton className="h-3 w-48" /></div>
+            <div className="mt-4 border-t border-line pt-3"><Skeleton className="h-3 w-48" /></div>
           </Card>
         )) : items.map((s) => (
-          <Card key={s.id} className="p-5">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-navy-50 font-bold text-navy-700">{s.name.slice(0, 2)}</span>
-                <div>
-                  <p className="font-mono text-base font-bold tracking-wide text-navy-900">{s.name}</p>
-                  {s.purpose && <p className="text-xs text-navy-600">{s.purpose}</p>}
+          <Card key={s.id} className="flex flex-col overflow-hidden">
+            <div className="flex items-start justify-between gap-4 p-5">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-navy-100 font-display text-[15px] font-semibold text-navy-600">{s.name.slice(0, 1)}</span>
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-[17px] font-semibold tracking-[0.02em] text-navy-900">{s.name}</p>
+                  <p className="truncate text-[13px] text-navy-500">{s.purpose || "Waiting for a purpose description"}</p>
                 </div>
               </div>
               <Badge status={s.status} />
             </div>
             {s.status === "rejected" && s.reason && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-700"><AlertTriangle size={14} className="mt-0.5 shrink-0" /> {s.reason}</div>
+              <div className="mx-5 mb-4 flex items-start gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-[13px] text-red-700"><AlertTriangle size={14} className="mt-0.5 shrink-0" /> {s.reason}</div>
             )}
-            <div className="mt-4 flex items-center justify-between border-t border-[#eef0ee] pt-3 text-xs text-navy-600">
-              <span>Registered {fmtDate(s.created)} &middot; {fmtInt(s.messages)} sent</span>
-              <button onClick={() => setDel(s)} className="inline-flex items-center gap-1 text-navy-500 hover:text-red-600"><Trash2 size={14} /> Remove</button>
-            </div>
+            <dl className="mt-auto grid grid-cols-[1fr_1fr_auto] items-center gap-4 border-t border-line bg-surface-muted/50 px-5 py-3 text-[12.5px]">
+              <div><dt className="text-navy-500">Registered</dt><dd className="font-medium text-navy-800">{fmtDate(s.created)}</dd></div>
+              <div><dt className="text-navy-500">Messages sent</dt><dd className="font-medium text-navy-800 tabular">{fmtInt(s.messages)}</dd></div>
+              <button onClick={() => setDel(s)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-medium text-navy-500 transition hover:bg-red-50 hover:text-red-700"><Trash2 size={14} /> Remove</button>
+            </dl>
           </Card>
         ))}
       </div>
@@ -83,7 +84,7 @@ export function Senders() {
           <Field label="Sender ID" required hint="3–11 characters. Letters, digits, spaces or hyphens.">
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="HORIZON" className="font-mono uppercase" />
           </Field>
-          <div className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-xs text-brand-700"><Info size={14} className="mt-0.5 shrink-0" /> Sender IDs implying gambling, lottery or unsolicited content may be rejected under network policy.</div>
+          <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-navy-600"><Info size={14} className="mt-0.5 shrink-0 text-navy-400" /> Networks may reject sender IDs that suggest gambling, lotteries or unsolicited content.</p>
         </div>
       </Modal>
       <Confirm open={!!del} onClose={() => setDel(null)} danger title="Remove sender ID" confirmLabel="Remove"

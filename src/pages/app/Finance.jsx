@@ -5,13 +5,13 @@ import {
   Download, ArrowRight, ShieldCheck, Loader2, CheckCircle2, Info,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
-import StatCard from "../../components/ui/StatCard";
+import StatCard, { StatGroup } from "../../components/ui/StatCard";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
 import DataTable from "../../components/ui/DataTable";
 import Modal from "../../components/ui/Modal";
-import { Field, Input, Select } from "../../components/ui/Field";
+import { Field, Input } from "../../components/ui/Field";
 import { useToast } from "../../components/ui/Toast.jsx";
 import { AreaTrend } from "../../components/charts/Charts";
 import { fmtInt, fmtGhs, fmtDate } from "../../lib/format";
@@ -23,7 +23,7 @@ export function Wallet() {
   const loading = useMockLoad();
   return (
     <>
-      <PageHeader title="SMS Wallet" subtitle="Your credit balance and usage."
+      <PageHeader title="SMS wallet" subtitle="Your credit balance and usage."
         actions={<Button as={Link} to="/app/buy-credits" icon={CreditCard}>Buy credits</Button>} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="on-night nb-night flex flex-col overflow-hidden rounded-2xl text-white shadow-lift lg:col-span-1">
@@ -46,20 +46,21 @@ export function Wallet() {
           </div>
         </div>
         <div className="grid gap-5 lg:col-span-2">
-          <div className="grid gap-4 sm:grid-cols-3">
-            {loading ? Array.from({ length: 3 }).map((_, i) => (
-              <Card key={i} className="p-5">
-                <div className="flex items-start justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-9 w-9 rounded-lg" /></div>
-                <Skeleton className="mt-3 h-7 w-28" />
-              </Card>
-            )) : (<>
+          {loading ? (
+            <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, skeletonIndex) => (
+                <div key={skeletonIndex} className="bg-white px-5 py-4"><Skeleton className="h-3 w-24" /><Skeleton className="mt-3 h-7 w-28" /></div>
+              ))}
+            </div>
+          ) : (
+            <StatGroup columns={3}>
               <StatCard label="Spent this month" value={fmtGhs(4260)} icon={TrendingDown} tone="red" />
               <StatCard label="Credits used" value="182,400" icon={TrendingUp} tone="brand" />
-              <StatCard label="Avg. cost / SMS" value={fmtGhs(0.023)} icon={Tag} tone="navy" />
-            </>)}
-          </div>
+              <StatCard label="Average cost per SMS" value={fmtGhs(0.023)} icon={Tag} tone="navy" />
+            </StatGroup>
+          )}
           <Card>
-            <CardHeader title="Credit usage" subtitle="Last 6 months" />
+            <CardHeader title="Credit usage" subtitle="Credits used over the last six months" />
             <CardBody>{loading ? <Skeleton className="h-[200px] w-full rounded-xl" /> : <AreaTrend height={200} data={VOLUME_MONTHLY} series={[{ key: "sent", name: "Credits used", color: COLORS.brand }]} />}</CardBody>
           </Card>
         </div>
@@ -83,20 +84,26 @@ export function BuyCredits() {
 
   return (
     <>
-      <PageHeader title="Buy Credits" subtitle="Top up your SMS wallet. No card is charged in this demo." />
+      <PageHeader title="Buy credits" subtitle="Top up your SMS wallet. No card is charged in this demo." />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="grid gap-4 sm:grid-cols-2">
             {PACKAGES.map((p) => (
               <button key={p.name} onClick={() => setSelected(p.name)}
-                className={`relative rounded-2xl border bg-white p-5 text-left transition ${selected === p.name ? "border-brand-500 ring-1 ring-brand-500" : "border-[#e5e8e6] hover:border-brand-300"}`}>
-                {p.popular && <span className="absolute -top-2.5 right-4 rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white">POPULAR</span>}
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-navy-900">{p.name}</h3>
-                  <span className={`grid h-5 w-5 place-items-center rounded-full border ${selected === p.name ? "border-brand-600 bg-brand-600" : "border-[#d7dcd9]"}`}>{selected === p.name && <Check size={13} className="text-white" />}</span>
+                aria-pressed={selected === p.name}
+                className={`group relative rounded-2xl border bg-white p-5 text-left shadow-card transition ${selected === p.name ? "border-brand-600 ring-1 ring-brand-600" : "border-line hover:border-line-strong hover:shadow-lift"}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[15px] font-semibold text-navy-900">{p.name}</h3>
+                    {p.popular && <Badge tone="gold">Most popular</Badge>}
+                  </div>
+                  <span className={`grid h-5 w-5 place-items-center rounded-full border transition ${selected === p.name ? "border-brand-600 bg-brand-600" : "border-line-strong"}`}>{selected === p.name && <Check size={13} className="text-white" />}</span>
                 </div>
-                <p className="mt-2 font-display text-[26px] font-semibold tracking-[-0.02em] text-navy-900 tabular">{fmtGhs(p.price)}</p>
-                <p className="text-sm text-navy-600">{fmtInt(p.units)} credits &middot; {fmtGhs(p.perSms)}/SMS</p>
+                <p className="mt-4 font-display text-[30px] font-semibold leading-none tracking-display text-navy-900 tabular">{fmtGhs(p.price)}</p>
+                <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-3 text-[13px]">
+                  <span className="text-navy-600"><span className="font-medium text-navy-900 tabular">{fmtInt(p.units)}</span> credits</span>
+                  <span className="text-navy-500 tabular">{fmtGhs(p.perSms)} per SMS</span>
+                </div>
               </button>
             ))}
           </div>
@@ -104,15 +111,15 @@ export function BuyCredits() {
         <Card className="h-fit">
           <CardHeader title="Checkout" />
           <CardBody className="space-y-4">
-            <div className="rounded-xl bg-surface-muted p-4">
-              <div className="flex justify-between text-sm"><span className="text-navy-600">Package</span><span className="font-semibold text-navy-900">{pkg.name}</span></div>
-              <div className="mt-1 flex justify-between text-sm"><span className="text-navy-600">Credits</span><span className="font-semibold text-navy-900">{fmtInt(pkg.units)}</span></div>
-              <div className="mt-3 flex justify-between border-t border-[#e5e8e6] pt-3"><span className="font-medium text-navy-800">Total</span><span className="text-lg font-extrabold text-navy-900">{fmtGhs(pkg.price)}</span></div>
-            </div>
+            <dl className="rounded-xl border border-line bg-surface-muted/60 p-4 text-sm">
+              <div className="flex justify-between"><dt className="text-navy-600">Package</dt><dd className="font-medium text-navy-900">{pkg.name}</dd></div>
+              <div className="mt-1.5 flex justify-between"><dt className="text-navy-600">Credits</dt><dd className="font-medium text-navy-900 tabular">{fmtInt(pkg.units)}</dd></div>
+              <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3"><dt className="font-medium text-navy-800">Total</dt><dd className="font-display text-[22px] font-semibold tracking-display text-navy-900 tabular">{fmtGhs(pkg.price)}</dd></div>
+            </dl>
             <Field label="Payment method">
               <div className="space-y-2">
                 {[["momo", "Mobile Money"], ["card", "Debit / Credit card"], ["bank", "Bank transfer"]].map(([v, l]) => (
-                  <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm ${method === v ? "border-brand-400 bg-brand-50/50" : "border-[#e5e8e6]"}`}>
+                  <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition ${method === v ? "border-brand-600 ring-1 ring-brand-600" : "border-line hover:border-line-strong"}`}>
                     <input type="radio" name="pm" checked={method === v} onChange={() => setMethod(v)} className="text-brand-600" />
                     <span className="font-medium text-navy-900">{l}</span>
                   </label>
@@ -121,7 +128,7 @@ export function BuyCredits() {
             </Field>
             {method === "momo" && <Field label="Mobile number"><Input placeholder="+233 20 123 4567" /></Field>}
             <Button className="w-full" icon={ShieldCheck} onClick={pay}>Pay {fmtGhs(pkg.price)}</Button>
-            <p className="flex items-center gap-1.5 text-center text-xs text-navy-500"><Info size={13} /> Simulated checkout. No real payment is taken.</p>
+            <p className="flex items-center justify-center gap-1.5 text-xs text-navy-500"><Info size={13} /> Simulated checkout. No real payment is taken.</p>
           </CardBody>
         </Card>
       </div>
@@ -150,23 +157,23 @@ export function Transactions() {
   const toast = useToast();
   const columns = [
     { key: "id", header: "Reference", render: (r) => <span className="font-mono text-xs font-medium text-navy-900">{r.id}</span> },
-    { key: "package", header: "Package", render: (r) => <Badge tone="navy">{r.package}</Badge> },
-    { key: "units", header: "Credits", align: "right", render: (r) => fmtInt(r.units) },
-    { key: "amount", header: "Amount", align: "right", render: (r) => <span className="font-semibold">{fmtGhs(r.amount)}</span> },
-    { key: "method", header: "Method" },
+    { key: "package", header: "Package", render: (r) => <span className="font-medium text-navy-900">{r.package}</span> },
+    { key: "units", header: "Credits", align: "right", render: (r) => <span className="tabular">{fmtInt(r.units)}</span> },
+    { key: "amount", header: "Amount", align: "right", render: (r) => <span className="font-semibold text-navy-900 tabular">{fmtGhs(r.amount)}</span> },
+    { key: "method", header: "Method", render: (r) => <span className="text-navy-600">{r.method}</span> },
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
-    { key: "date", header: "Date", render: (r) => fmtDate(r.date) },
+    { key: "date", header: "Date", render: (r) => <span className="text-navy-600">{fmtDate(r.date)}</span> },
   ];
   const paid = TRANSACTIONS.filter((t) => t.status === "paid");
   return (
     <>
-      <PageHeader title="Transaction History" subtitle="Your credit purchases and payment records."
+      <PageHeader title="Transactions" subtitle="Your credit purchases and payment records."
         actions={<Button variant="outline" icon={Download} onClick={() => toast.success("Transactions exported (demo)")}>Export</Button>} />
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+      <StatGroup columns={3} className="mb-5">
         <StatCard label="Total spent" value={fmtGhs(paid.reduce((a, t) => a + t.amount, 0))} icon={Receipt} tone="brand" />
         <StatCard label="Credits purchased" value={fmtInt(paid.reduce((a, t) => a + t.units, 0))} icon={WalletIcon} tone="green" />
         <StatCard label="Transactions" value={TRANSACTIONS.length} icon={CreditCard} tone="navy" />
-      </div>
+      </StatGroup>
       <DataTable columns={columns} rows={TRANSACTIONS} pageSize={10} searchKeys={["id", "package", "method", "status"]} emptyIcon={Receipt} />
     </>
   );
@@ -176,19 +183,25 @@ export function Pricing() {
   return (
     <>
       <PageHeader title="Pricing" subtitle="Credit packages available to your account." />
-      <div className="grid gap-5 lg:grid-cols-4">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {PACKAGES.map((p) => (
-          <Card key={p.name} className={`p-6 ${p.popular ? "border-brand-500 ring-1 ring-brand-500" : ""}`}>
-            {p.popular && <Badge tone="blue" className="mb-2">Most popular</Badge>}
-            <h3 className="text-lg font-bold text-navy-900">{p.name}</h3>
-            <p className="mt-2 font-display text-[30px] font-semibold tracking-[-0.02em] text-navy-900 tabular">{fmtGhs(p.price)}</p>
-            <p className="mt-1 text-sm text-navy-600">{fmtInt(p.units)} SMS &middot; {fmtGhs(p.perSms)}/SMS</p>
-            <ul className="mt-4 space-y-2">{p.features.map((f) => <li key={f} className="flex items-start gap-2 text-sm text-navy-700"><Check size={15} className="mt-0.5 shrink-0 text-emerald-600" /> {f}</li>)}</ul>
-            <Button as={Link} to="/app/buy-credits" className="mt-5 w-full" variant={p.popular ? "primary" : "outline"}>Buy {p.name}</Button>
-          </Card>
+          <div key={p.name} className={`flex flex-col rounded-2xl p-6 ${p.popular ? "on-night nb-night text-white shadow-lift" : "border border-line bg-white shadow-card"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={`text-[15px] font-semibold ${p.popular ? "text-white" : "text-navy-900"}`}>{p.name}</h3>
+              {p.popular && <span className="rounded-full bg-gold-400 px-2.5 py-0.5 text-[11.5px] font-semibold text-night">Most popular</span>}
+            </div>
+            <p className={`mt-5 font-display text-[34px] font-semibold leading-none tracking-display tabular ${p.popular ? "text-white" : "text-navy-900"}`}>{fmtGhs(p.price)}</p>
+            <p className={`mt-2 text-[13px] ${p.popular ? "text-white/60" : "text-navy-500"}`}><span className="tabular">{fmtInt(p.units)}</span> SMS at <span className="tabular">{fmtGhs(p.perSms)}</span> each</p>
+            <ul className={`mt-5 flex-1 space-y-2.5 border-t pt-5 ${p.popular ? "border-white/10" : "border-line-soft"}`}>
+              {p.features.map((feature) => (
+                <li key={feature} className={`flex items-start gap-2.5 text-sm ${p.popular ? "text-white/80" : "text-navy-700"}`}><Check size={15} className={`mt-0.5 shrink-0 ${p.popular ? "text-gold-300" : "text-brand-600"}`} /> {feature}</li>
+              ))}
+            </ul>
+            <Button as={Link} to="/app/buy-credits" className="mt-6 w-full" variant={p.popular ? "gold" : "outline"}>Buy {p.name}</Button>
+          </div>
         ))}
       </div>
-      <p className="mt-6 text-xs text-navy-600">Prices are illustrative for this demo environment. Enterprise and custom volumes are available on request.</p>
+      <p className="mt-6 text-[13px] text-navy-500">Prices are illustrative for this demo environment. Enterprise and custom volumes are available on request.</p>
     </>
   );
 }
