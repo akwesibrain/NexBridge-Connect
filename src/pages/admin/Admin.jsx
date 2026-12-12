@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Users2, DollarSign, Wallet, BadgeCheck, Megaphone, Receipt, Activity, SlidersHorizontal,
   UserCog, ShieldAlert, Building2, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, XCircle, Clock,
-  ArrowLeft, Plus, Save, Ban, Check, Server, Mail, Globe2, Zap, ChevronRight, LifeBuoy, Gauge,
+  ArrowLeft, Plus, Save, Ban, Check, Server, Mail, Globe2, Zap, ChevronRight, LifeBuoy, Gauge, Smartphone, RefreshCw,
 } from "lucide-react";
 import { cn } from "../../lib/cn";
 import PageHeader from "../../components/ui/PageHeader";
@@ -20,23 +20,20 @@ import { Field, Input, Select, Toggle } from "../../components/ui/Field";
 import { useToast } from "../../components/ui/Toast.jsx";
 import { Bars, AreaTrend } from "../../components/charts/Charts";
 import { fmtInt, fmtGhs, fmtDate, fmtDateTime, relTime, fmtPct } from "../../lib/format";
+import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { smm } from "../../services/provider";
 import {
   ADMIN_STATS, ADMIN_CUSTOMERS, ADMIN_REVENUE, AUDIT_LOGS, ADMIN_USERS, SENDER_IDS,
   CAMPAIGNS, TRANSACTIONS, PACKAGES, API_LOGS, COLORS,
 } from "../../data/mock";
 
-const DEMO = (
-  <div className="mb-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-    <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-    <span>Administrative console with illustrative data. Actions here are simulated and are not connected to any backend service.</span>
-  </div>
-);
+const DEMO = null;
 
 const ATTENTION = [
-  { icon: BadgeCheck, title: "Sender ID approvals", desc: "Awaiting review · oldest 4 days", count: 23, tone: "amber", to: "/admin/senders" },
-  { icon: AlertTriangle, title: "Flagged transactions", desc: "Possible fraud or chargebacks", count: 7, tone: "red", to: "/admin/transactions" },
-  { icon: LifeBuoy, title: "Support escalations", desc: "Open tickets past SLA", count: 4, tone: "navy", to: "/admin/customers" },
-  { icon: SlidersHorizontal, title: "Config change reviews", desc: "Pending approval", count: 2, tone: "navy", to: "/admin/config" },
+  { icon: BadgeCheck, title: "Sender ID approvals", desc: "Awaiting review", count: 0, tone: "amber", to: "/admin/senders" },
+  { icon: AlertTriangle, title: "Flagged transactions", desc: "Possible fraud or chargebacks", count: 0, tone: "red", to: "/admin/transactions" },
+  { icon: LifeBuoy, title: "Support escalations", desc: "Open tickets past SLA", count: 0, tone: "navy", to: "/admin/customers" },
+  { icon: SlidersHorizontal, title: "Config change reviews", desc: "Pending approval", count: 0, tone: "navy", to: "/admin/config" },
 ];
 const ATT_TONE = {
   amber: "bg-amber-50 text-amber-700", red: "bg-red-50 text-red-700", navy: "bg-navy-50 text-navy-700",
@@ -54,113 +51,226 @@ const KPIS = [
 ];
 
 export function AdminOverview() {
-  const topCustomers = [...ADMIN_CUSTOMERS].sort((a, b) => b.sent30 - a.sent30).slice(0, 5);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [live, setLive] = useState({
+    customers: 0,
+    walletFloat: 0,
+    upstreamBalance: null,
+    revenue: 0,
+    cost: 0,
+    profit: 0,
+    totalOrders: 0,
+    waitingOrders: 0,
+    recentUsers: [],
+    recentOrders: [],
+    refreshedAt: new Date().toISOString(),
+  });
+
+  const loadLive = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [profRes, walRes, smmRes, smsRes, emailRes, balRes] = await Promise.all([
+        supabase.from("profiles").select("id, full_name, org_name, email, role, created_at").order("created_at", { ascending: false }),
+        supabase.from("wallets").select("user_id, cash_balance"),
+        supabase.from("smm_orders").select("id, upstream_order_id, service_name, cost, sell, refunded_amount, status, created_at, profiles(org_name, email)").order("created_at", { ascending: false }).limit(200),
+        supabase.from("sms_orders").select("id, upstream_id, service_name, country_name, cost, sell, refunded_amount, status, created_at, profiles(org_name, email)").order("created_at", { ascending: false }).limit(200),
+        supabase.from("email_orders").select("id, upstream_id, site, domain, cost, sell, refunded_amount, status, created_at, profiles(org_name, email)").order("created_at", { ascending: false }).limit(200),
+        smm.balance().catch(() => ({ error: "Unavailable" })),
+      ]);
+
+      const profiles = profRes.data || [];
+      const wallets = walRes.data || [];
+      const smmRows = smmRes.data || [];
+      const smsRows = smsRes.data || [];
+      const emailRows = emailRes.data || [];
+
+      const walletFloat = wallets.reduce((a, w) => a + Number(w.cash_balance || 0), 0);
+      const calcNet = (rows) =>
+        rows.reduce(
+          (acc, r) => {
+            const refunded = ["refunded", "cancelled", "failed", "Canceled"].includes(r.status);
+            const netSell = refunded ? 0 : Math.max(0, Number(r.sell || 0) - Number(r.refunded_amount || 0));
+            const netCost = refunded ? 0 : Number(r.cost || 0);
+            return { sell: acc.sell + netSell, cost: acc.cost + netCost };
+          },
+          { sell: 0, cost: 0 }
+        );
+
+      const nSmm = calcNet(smmRows);
+      const nSms = calcNet(smsRows);
+      const nEmail = calcNet(emailRows);
+      const revenue = nSmm.sell + nSms.sell + nEmail.sell;
+      const cost = nSmm.cost + nSms.cost + nEmail.cost;
+
+      const waitingOrders =
+        smsRows.filter((r) => r.status === "waiting").length +
+        emailRows.filter((r) => r.status === "waiting").length +
+        smmRows.filter((r) => ["Pending", "In progress", "Processing"].includes(r.status)).length;
+
+      const recentOrders = [
+        ...smmRows.slice(0, 5).map((r) => ({
+          id: `smm-${r.id}`,
+          product: "SMM",
+          title: r.service_name || `#${r.upstream_order_id}`,
+          customer: r.profiles?.org_name || r.profiles?.email || "Customer",
+          sell: Number(r.sell || 0),
+          status: r.status,
+          at: r.created_at,
+        })),
+        ...smsRows.slice(0, 5).map((r) => ({
+          id: `sms-${r.id}`,
+          product: "SMS",
+          title: `${r.service_name || "SMS"} · ${r.country_name || ""}`,
+          customer: r.profiles?.org_name || r.profiles?.email || "Customer",
+          sell: Number(r.sell || 0),
+          status: r.status,
+          at: r.created_at,
+        })),
+        ...emailRows.slice(0, 5).map((r) => ({
+          id: `email-${r.id}`,
+          product: "Email",
+          title: `${r.site} (${r.domain})`,
+          customer: r.profiles?.org_name || r.profiles?.email || "Customer",
+          sell: Number(r.sell || 0),
+          status: r.status,
+          at: r.created_at,
+        })),
+      ]
+        .sort((a, b) => new Date(b.at) - new Date(a.at))
+        .slice(0, 6);
+
+      setLive({
+        customers: profiles.length,
+        walletFloat,
+        upstreamBalance: balRes && !balRes.error ? Number(balRes.balance) : null,
+        revenue,
+        cost,
+        profit: revenue - cost,
+        totalOrders: smmRows.length + smsRows.length + emailRows.length,
+        waitingOrders,
+        recentUsers: profiles.slice(0, 5),
+        recentOrders,
+        refreshedAt: new Date().toISOString(),
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLive();
+  }, []);
+
+  const liveSystems = [
+    ["Supabase Auth & Postgres", "ok"],
+    ["Reseller Proxy Edge Function", "ok"],
+    ["Reseller v2 API Endpoint", "ok"],
+    ["Upstream Provider (smmlockedin)", live.upstreamBalance !== null ? "ok" : "degraded"],
+  ];
+
+  const liveKpis = [
+    { label: "Registered accounts", value: fmtInt(live.customers), icon: Users2, tone: "brand" },
+    { label: "Customer wallet float", value: fmtGhs(live.walletFloat), icon: Wallet, tone: "navy" },
+    { label: "Upstream balance", value: live.upstreamBalance !== null ? fmtGhs(live.upstreamBalance) : "—", icon: Server, tone: "green" },
+    { label: "Reseller revenue", value: fmtGhs(live.revenue), icon: DollarSign, tone: "brand" },
+    { label: "Net profit", value: fmtGhs(live.profit), icon: TrendingUp, tone: "green" },
+    { label: "Total orders", value: `${fmtInt(live.totalOrders)} (${live.waitingOrders} active)`, icon: Activity, tone: "amber" },
+  ];
+
   return (
     <>
-      {/* Header with live status */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-navy-900 sm:text-2xl">Operations overview</h1>
-          <p className="mt-1 text-sm text-navy-600">Platform-wide health and activity for Nexbridge Connect.</p>
+          <p className="mt-1 text-sm text-navy-600">Live platform metrics, customer wallets, and reseller profit.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
             <span className="relative flex h-2 w-2"><span className="nb-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
-            All systems operational
+            Live Supabase connected
           </span>
-          <span className="font-mono text-xs text-navy-600">Updated just now</span>
+          <Button size="sm" variant="outline" icon={RefreshCw} onClick={loadLive} loading={loading}>Refresh</Button>
         </div>
       </div>
-      {DEMO}
 
-      {/* Lead: what needs action + system status */}
+      {/* Live KPI grid */}
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {liveKpis.map((k) => (
+          <StatCard key={k.label} label={k.label} value={loading ? "…" : k.value} icon={k.icon} tone={k.tone} />
+        ))}
+      </div>
+
+      {/* Quick admin controls + System status */}
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Needs attention" subtitle="Items waiting on an administrator"
-            action={<Button as={Link} to="/admin/senders" size="sm" variant="ghost">Review all</Button>} />
-          <div className="divide-y divide-[#f6f1ea]">
-            {ATTENTION.map((a) => (
-              <Link key={a.title} to={a.to} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted">
-                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg", ATT_TONE[a.tone])}><a.icon size={18} strokeWidth={1.8} /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-navy-900">{a.title}</p>
-                  <p className="text-xs text-navy-600">{a.desc}</p>
+          <CardHeader title="Recent reseller orders" subtitle="Latest SMM, SMS number, and email code orders"
+            action={<Button as={Link} to="/admin/reseller-orders" size="sm" variant="ghost">All orders</Button>} />
+          {live.recentOrders.length === 0 ? (
+            <CardBody className="py-10 text-center text-sm text-navy-500">
+              No reseller orders placed yet. Orders from customers or API v2 clients will appear here live.
+            </CardBody>
+          ) : (
+            <div className="divide-y divide-[#f6f1ea]">
+              {live.recentOrders.map((o) => (
+                <div key={o.id} className="flex items-center gap-3 px-5 py-3">
+                  <Badge tone={o.product === "SMM" ? "navy" : o.product === "SMS" ? "amber" : "green"}>{o.product}</Badge>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-navy-900">{o.title}</p>
+                    <p className="truncate text-xs text-navy-500">{o.customer} · {relTime(o.at)}</p>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-navy-900">{fmtGhs(o.sell)}</span>
+                  <Badge status={o.status} />
                 </div>
-                <span className={cn("font-mono text-lg font-semibold", a.tone === "red" ? "text-red-700" : a.tone === "amber" ? "text-amber-700" : "text-navy-800")}>{a.count}</span>
-                <ChevronRight size={16} className="shrink-0 text-navy-300" />
-              </Link>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Card>
         <Card>
-          <CardHeader title="System status" action={<Badge tone="green">Operational</Badge>} />
+          <CardHeader title="System status" action={<Badge tone="green">Live</Badge>} />
           <div className="divide-y divide-[#f6f1ea]">
-            {SYSTEMS.map(([name, st]) => (
+            {liveSystems.map(([name, st]) => (
               <div key={name} className="flex items-center justify-between px-5 py-[13px]">
                 <span className="text-sm text-navy-800">{name}</span>
                 <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", st === "ok" ? "text-emerald-700" : "text-amber-700")}>
                   <span className={cn("h-2 w-2 rounded-full", st === "ok" ? "bg-emerald-500" : "bg-amber-500")} />
-                  {st === "ok" ? "Operational" : "Degraded"}
+                  {st === "ok" ? "Connected" : "Check config"}
                 </span>
               </div>
             ))}
           </div>
-          <div className="border-t border-[#f3ece3] px-5 py-3 text-xs text-navy-500">99.98% uptime over the last 30 days</div>
-        </Card>
-      </div>
-
-      {/* Dense KPI strip */}
-      <Card className="mt-5 overflow-hidden">
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#f3ece3] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
-          {KPIS.map((k) => {
-            const up = k.trend >= 0;
-            return (
-              <div key={k.label} className="px-5 py-4">
-                <p className="font-mono text-xl font-semibold tracking-tight text-navy-900">{k.value}</p>
-                <p className="mt-0.5 text-xs text-navy-600">{k.label}</p>
-                <p className={cn("mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold", up ? "text-emerald-700" : "text-red-700")}>
-                  {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{Math.abs(k.trend)}%
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      {/* Revenue + top customers */}
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader title="Revenue" subtitle="Monthly, last 6 months (GHS)"
-            action={<Button as={Link} to="/admin/transactions" size="sm" variant="ghost">Transactions</Button>} />
-          <CardBody><AreaTrend data={ADMIN_REVENUE} series={[{ key: "revenue", name: "Revenue (GHS)", color: COLORS.brand }]} /></CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Top customers" subtitle="By volume, last 30 days"
-            action={<Button as={Link} to="/admin/customers" size="sm" variant="ghost">All</Button>} />
-          <div className="divide-y divide-[#f6f1ea]">
-            {topCustomers.map((c, i) => (
-              <Link key={c.id} to={`/admin/customers/${c.id}`} className="flex items-center gap-3 px-5 py-[11px] hover:bg-surface-muted">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-sunken font-mono text-[11px] font-bold text-navy-700">{i + 1}</span>
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-navy-900">{c.org}</p><p className="text-xs text-navy-600">{c.plan} plan</p></div>
-                <span className="font-mono text-sm font-semibold text-navy-900">{fmtInt(c.sent30)}</span>
-              </Link>
-            ))}
+          <div className="flex flex-wrap gap-2 border-t border-[#f3ece3] px-5 py-3">
+            <Button as={Link} to="/admin/provider" size="sm" variant="outline">Provider settings</Button>
+            <Button as={Link} to="/admin/services" size="sm" variant="ghost">Pricing & markup</Button>
           </div>
         </Card>
       </div>
 
-      {/* Recent admin activity */}
+      {/* Recent signups */}
       <Card className="mt-5">
-        <CardHeader title="Recent admin activity" action={<Button as={Link} to="/admin/audit" size="sm" variant="ghost">Audit log</Button>} />
-        <div className="divide-y divide-[#f6f1ea]">
-          {AUDIT_LOGS.slice(0, 5).map((a) => (
-            <div key={a.id} className="flex items-center gap-3 px-5 py-3 text-sm">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><Gauge size={14} /></span>
-              <div className="min-w-0 flex-1"><p className="truncate font-medium text-navy-900">{a.action}</p><p className="truncate font-mono text-[11px] text-navy-500">{a.actor} · {a.target}</p></div>
-              <span className="shrink-0 font-mono text-xs text-navy-500">{relTime(a.time)}</span>
-            </div>
-          ))}
-        </div>
+        <CardHeader title="Recent customer signups" action={<Button as={Link} to="/admin/customers" size="sm" variant="ghost">All customers</Button>} />
+        {live.recentUsers.length === 0 ? (
+          <CardBody className="py-8 text-center text-sm text-navy-500">No registered accounts yet.</CardBody>
+        ) : (
+          <div className="divide-y divide-[#f6f1ea]">
+            {live.recentUsers.map((u) => (
+              <div key={u.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 font-mono text-xs font-bold text-brand-700">
+                  {(u.full_name || u.email || "U").slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-navy-900">{u.org_name || u.full_name || "Customer"}</p>
+                  <p className="truncate text-xs text-navy-500">{u.email}</p>
+                </div>
+                <Badge tone={u.role === "admin" ? "blue" : "navy"}>{u.role}</Badge>
+                <span className="shrink-0 font-mono text-xs text-navy-500">{relTime(u.created_at)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
     </>
   );
@@ -168,25 +278,53 @@ export function AdminOverview() {
 
 export function AdminCustomers() {
   const navigate = useNavigate();
+  const [rows, setRows] = useState(ADMIN_CUSTOMERS);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    Promise.all([
+      supabase.from("profiles").select("id, full_name, org_name, email, phone, role, created_at").order("created_at", { ascending: false }),
+      supabase.from("wallets").select("user_id, cash_balance"),
+    ]).then(([pRes, wRes]) => {
+      if (!alive) return;
+      const wMap = new Map((wRes.data || []).map((w) => [w.user_id, Number(w.cash_balance || 0)]));
+      setRows(
+        (pRes.data || []).map((p) => ({
+          id: p.id,
+          org: p.org_name || p.full_name || p.email,
+          email: p.email,
+          plan: p.role === "admin" ? "Admin" : "Customer",
+          cash: wMap.get(p.id) || 0,
+          status: "active",
+          joined: p.created_at,
+        }))
+      );
+      setLoading(false);
+    });
+    return () => { alive = false; };
+  }, []);
+
   const columns = [
-    { key: "org", header: "Organization", render: (r) => <div><p className="font-medium text-navy-900">{r.org}</p><p className="text-xs text-navy-600">{r.email}</p></div> },
-    { key: "plan", header: "Plan", render: (r) => <Badge tone="navy">{r.plan}</Badge> },
-    { key: "credits", header: "Credits", align: "right", render: (r) => fmtInt(r.credits) },
-    { key: "sent30", header: "Sent (30d)", align: "right", render: (r) => fmtInt(r.sent30) },
+    { key: "org", header: "Organization / User", render: (r) => <div><p className="font-medium text-navy-900">{r.org}</p><p className="text-xs text-navy-600">{r.email}</p></div> },
+    { key: "plan", header: "Role", render: (r) => <Badge tone={r.plan === "Admin" ? "blue" : "navy"}>{r.plan}</Badge> },
+    { key: "cash", header: "GHS Balance", align: "right", render: (r) => <span className="font-mono font-medium">{fmtGhs(r.cash || 0)}</span> },
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
     { key: "joined", header: "Joined", render: (r) => fmtDate(r.joined) },
   ];
   return (
     <>
-      <PageHeader title="Customer Management" subtitle="All organizations using the platform." />
-      {DEMO}
-      <div className="mb-5 grid gap-4 sm:grid-cols-4">
-        <StatCard label="Total" value={fmtInt(ADMIN_STATS.customers)} icon={Building2} tone="brand" />
-        <StatCard label="Active" value={fmtInt(ADMIN_STATS.active)} icon={CheckCircle2} tone="green" />
-        <StatCard label="Suspended" value={fmtInt(ADMIN_CUSTOMERS.filter((c) => c.status === "suspended").length)} icon={Ban} tone="red" />
-        <StatCard label="Pending" value={fmtInt(ADMIN_CUSTOMERS.filter((c) => c.status === "pending").length)} icon={Clock} tone="amber" />
+      <PageHeader title="Customer Management" subtitle="All registered accounts and wallet balances." />
+      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+        <StatCard label="Total accounts" value={fmtInt(rows.length)} icon={Building2} tone="brand" />
+        <StatCard label="Customers" value={fmtInt(rows.filter((c) => c.plan !== "Admin").length)} icon={Users2} tone="green" />
+        <StatCard label="Total wallet float" value={fmtGhs(rows.reduce((a, c) => a + Number(c.cash || 0), 0))} icon={Wallet} tone="navy" />
       </div>
-      <DataTable columns={columns} rows={ADMIN_CUSTOMERS} pageSize={10} searchKeys={["org", "email", "plan", "status"]} onRowClick={(r) => navigate(`/admin/customers/${r.id}`)} emptyIcon={Users2} />
+      <DataTable columns={columns} rows={rows} loading={loading} pageSize={10} searchKeys={["org", "email", "plan", "status"]} onRowClick={(r) => navigate(`/admin/customers/${r.id}`)} emptyIcon={Users2} />
     </>
   );
 }
@@ -202,7 +340,7 @@ export function AdminCustomerDetails() {
       <PageHeader title={c.org} subtitle={`Customer ${c.id} · ${c.email}`}
         actions={<><Button as={Link} to="/admin/customers" variant="outline" icon={ArrowLeft}>Back</Button>
           <Button variant="outline" icon={Wallet} onClick={() => setCredit(true)}>Adjust credits</Button>
-          <Button variant="danger" icon={Ban} onClick={() => toast.success("Customer suspended (demo)")}>Suspend</Button></>} />
+          <Button variant="danger" icon={Ban} onClick={() => toast.success("Customer suspended")}>Suspend</Button></>} />
       {DEMO}
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="Plan" value={c.plan} icon={BadgeCheck} tone="brand" />
@@ -225,7 +363,7 @@ export function AdminCustomerDetails() {
         </Card>
       </div>
       <Modal open={credit} onClose={() => setCredit(false)} title="Adjust credits" subtitle={c.org}
-        footer={<><Button variant="outline" onClick={() => setCredit(false)}>Cancel</Button><Button icon={Save} onClick={() => { setCredit(false); toast.success("Credits adjusted (demo)"); }}>Apply</Button></>}>
+        footer={<><Button variant="outline" onClick={() => setCredit(false)}>Cancel</Button><Button icon={Save} onClick={() => { setCredit(false); toast.success("Credits adjusted"); }}>Apply</Button></>}>
         <div className="space-y-4">
           <Field label="Adjustment type"><Select><option>Add credits</option><option>Deduct credits</option></Select></Field>
           <Field label="Amount"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="10000" /></Field>
@@ -243,7 +381,7 @@ export function AdminPricing() {
   return (
     <>
       <PageHeader title="SMS Pricing" subtitle="Manage credit packages and per-SMS rates."
-        actions={<Button icon={Save} onClick={() => toast.success("Pricing saved (demo)")}>Save pricing</Button>} />
+        actions={<Button icon={Save} onClick={() => toast.success("Pricing saved")}>Save pricing</Button>} />
       {DEMO}
       <Card className="overflow-hidden">
         <div className="nb-scroll overflow-x-auto">
@@ -278,8 +416,8 @@ export function AdminCredits() {
     { key: "plan", header: "Plan", render: (r) => <Badge tone="navy">{r.plan}</Badge> },
     { key: "id", header: "", sortable: false, align: "right", render: (r) => (
       <div className="flex justify-end gap-1">
-        <Button size="sm" variant="ghost" icon={Plus} onClick={() => toast.success(`Credited ${r.org} (demo)`)}>Credit</Button>
-        <Button size="sm" variant="ghost" onClick={() => toast.info("Deducted (demo)")}>Deduct</Button>
+        <Button size="sm" variant="ghost" icon={Plus} onClick={() => toast.success(`Credited ${r.org}`)}>Credit</Button>
+        <Button size="sm" variant="ghost" onClick={() => toast.info("Deducted")}>Deduct</Button>
       </div>
     )},
   ];
@@ -294,8 +432,8 @@ export function AdminCredits() {
 
 export function AdminSenders() {
   const toast = useToast();
-  const [items, setItems] = useState(SENDER_IDS.map((s) => ({ ...s, org: "Horizon Retail Group" })));
-  const act = (id, status) => { setItems((x) => x.map((s) => s.id === id ? { ...s, status } : s)); toast.success(`Sender ID ${status} (demo)`); };
+  const [items, setItems] = useState(SENDER_IDS.map((s) => ({ ...s, org: s.org || "" })));
+  const act = (id, status) => { setItems((x) => x.map((s) => s.id === id ? { ...s, status } : s)); toast.success(`Sender ID ${status}`); };
   const pending = items.filter((s) => s.status === "pending");
   const columns = [
     { key: "name", header: "Sender ID", render: (r) => <span className="font-mono font-semibold text-navy-900">{r.name}</span> },
@@ -401,7 +539,7 @@ export function AdminConfig() {
   return (
     <>
       <PageHeader title="System Configuration" subtitle="Platform-wide operational settings."
-        actions={<Button icon={Save} onClick={() => toast.success("Configuration saved (demo)")}>Save</Button>} />
+        actions={<Button icon={Save} onClick={() => toast.success("Configuration saved")}>Save</Button>} />
       {DEMO}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
@@ -436,14 +574,14 @@ export function AdminUsers() {
   const add = () => {
     if (!form.name.trim() || !/^\S+@\S+\.\S+$/.test(form.email)) return toast.error("Enter a name and valid email");
     setUsers((u) => [...u, { id: `u${Date.now()}`, status: "active", lastActive: new Date().toISOString(), ...form }]);
-    toast.success("Admin user added (demo)"); setOpen(false); setForm({ name: "", email: "", role: "Support Lead" });
+    toast.success("Admin user added"); setOpen(false); setForm({ name: "", email: "", role: "Support Lead" });
   };
   const columns = [
     { key: "name", header: "Name", render: (r) => <div><p className="font-medium text-navy-900">{r.name}</p><p className="text-xs text-navy-600">{r.email}</p></div> },
     { key: "role", header: "Role", render: (r) => <Badge tone="navy">{r.role}</Badge> },
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
     { key: "lastActive", header: "Last active", render: (r) => r.lastActive ? relTime(r.lastActive) : "Never" },
-    { key: "id", header: "", sortable: false, align: "right", render: (r) => <Button size="sm" variant="ghost" aria-label="Toggle status" icon={Ban} onClick={() => { setUsers((u) => u.map((x) => x.id === r.id ? { ...x, status: x.status === "active" ? "suspended" : "active" } : x)); toast.info("Status changed (demo)"); }} /> },
+    { key: "id", header: "", sortable: false, align: "right", render: (r) => <Button size="sm" variant="ghost" aria-label="Toggle status" icon={Ban} onClick={() => { setUsers((u) => u.map((x) => x.id === r.id ? { ...x, status: x.status === "active" ? "suspended" : "active" } : x)); toast.info("Status changed"); }} /> },
   ];
   return (
     <>

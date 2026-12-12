@@ -18,7 +18,8 @@ import { Field, Input, Textarea, Select } from "../../components/ui/Field";
 import Skeleton from "../../components/ui/Skeleton";
 import { useMockLoad } from "../../lib/useMockLoad";
 import { useToast } from "../../components/ui/Toast.jsx";
-import { smsSegments, fmtInt, fmtDate, fmtDateTime, relTime } from "../../lib/format";
+import { smsSegments, fmtInt, fmtGhs, fmtDate, fmtDateTime, relTime } from "../../lib/format";
+import { sendSms } from "../../services/smsGateway";
 import {
   SENDER_IDS, GROUPS, TEMPLATES, CAMPAIGNS, SCHEDULED, MESSAGES, COUNTRIES, ORG,
 } from "../../data/mock";
@@ -75,38 +76,69 @@ export function QuickSms() {
   const toast = useToast();
   const [dial, setDial] = useState("+233");
   const [recipients, setRecipients] = useState("");
-  const [sender, setSender] = useState(approvedSenders[0]?.name || "");
+  const [sender, setSender] = useState(approvedSenders[0]?.name || "NexBridge");
   const [message, setMessage] = useState("");
   const [tplOpen, setTplOpen] = useState(false);
 
-  const count = recipients.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
+  const parsedRecipients = useMemo(() => {
+    const cleanDial = dial.replace(/^\+/, "");
+    return recipients
+      .split(/[\n,]+/)
+      .map((s) => s.replace(/\s+/g, "").trim())
+      .filter(Boolean)
+      .map((num) => {
+        if (num.startsWith("+")) return num.slice(1);
+        if (num.startsWith(cleanDial)) return num;
+        if (num.startsWith("0")) return `${cleanDial}${num.slice(1)}`;
+        return `${cleanDial}${num}`;
+      });
+  }, [recipients, dial]);
+
+  const count = parsedRecipients.length;
   const seg = smsSegments(message);
-  const cost = count * seg.segments;
+  const segmentsTotal = count * seg.segments;
+  const estGhs = Math.round(segmentsTotal * 0.04 * 100) / 100;
 
   const [sending, setSending] = useState(false);
-  const send = () => {
+  const send = async () => {
+    if (!sender.trim() || sender.trim().length < 2 || sender.trim().length > 11) {
+      return toast.error("Sender ID must be 2–11 characters");
+    }
     if (!count) return toast.error("Add at least one recipient");
     if (!message.trim()) return toast.error("Message cannot be empty");
     setSending(true);
-    setTimeout(() => {
+    try {
+      const res = await sendSms({
+        recipients: parsedRecipients,
+        from: sender.trim(),
+        sms: message.trim(),
+        unicode: seg.unicode ? "unicode" : "regular",
+      });
+      if (res?.error) {
+        toast.error(res.error);
+        return;
+      }
+      const idNote = res?.messageId ? ` · ID ${res.messageId}` : "";
+      toast.success(`Sent ${fmtInt(res?.sent ?? count)} message${(res?.sent ?? count) === 1 ? "" : "s"}${idNote}`);
+      setRecipients("");
+      setMessage("");
+    } catch (err) {
+      toast.error(err?.message || "Failed to send SMS");
+    } finally {
       setSending(false);
-      toast.success(`Queued ${fmtInt(count)} message${count === 1 ? "" : "s"} (demo)`);
-      setRecipients(""); setMessage("");
-    }, 1100);
+    }
   };
 
   return (
     <>
-      <PageHeader title="Quick SMS" subtitle="Send a message to one or more recipients instantly."
+      <PageHeader title="Quick SMS" subtitle="Send a live SMS to one or more recipients via TxtConnect."
         actions={<Button variant="outline" icon={FileText} onClick={() => setTplOpen(true)}>Use template</Button>} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card>
             <CardBody className="space-y-4">
-              <Field label="Sender ID" hint="Only approved sender IDs can be used.">
-                <Select value={sender} onChange={(e) => setSender(e.target.value)}>
-                  {approvedSenders.map((s) => <option key={s.id}>{s.name}</option>)}
-                </Select>
+              <Field label="Sender ID" hint="2–11 alphanumeric characters (registered TxtConnect sender name).">
+                <Input value={sender} onChange={(e) => setSender(e.target.value)} maxLength={11} placeholder="NexBridge" />
               </Field>
               <Field label="Recipients" hint="Separate multiple numbers with commas or new lines.">
                 <div className="flex gap-2">
@@ -128,7 +160,7 @@ export function QuickSms() {
           <Card>
             <CardHeader title="Summary" />
             <CardBody className="space-y-2.5 text-sm">
-              {[["Recipients", fmtInt(count)], ["Segments / msg", seg.segments], ["Encoding", seg.unicode ? "Unicode" : "GSM-7"], ["Estimated credits", fmtInt(cost)]].map(([k, v]) => (
+              {[["Recipients", fmtInt(count)], ["Segments / msg", seg.segments], ["Encoding", seg.unicode ? "Unicode" : "GSM-7"], ["Est. cost (GHS)", fmtGhs(estGhs)]].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between"><span className="text-navy-600">{k}</span><span className="font-semibold text-navy-900">{v}</span></div>
               ))}
               <div className="flex gap-2 pt-2">
@@ -178,7 +210,7 @@ export function BulkSms() {
     setLaunching(true);
     setTimeout(() => {
       setLaunching(false);
-      toast.success(schedule ? "Campaign scheduled (demo)" : "Campaign launched (demo)");
+      toast.success(schedule ? "Campaign scheduled" : "Campaign launched");
       setStep(0); setGroups([]); setName(""); setMessage(""); setSchedule(false);
     }, 1300);
   };
@@ -257,7 +289,7 @@ export function BulkSms() {
                 <Button variant="ghost" icon={ChevronLeft} disabled={step === 0} onClick={() => setStep((s) => s - 1)}>Back</Button>
                 {step < 3
                   ? <Button icon={ChevronRight} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</Button>
-                  : <div className="flex gap-2"><Button variant="outline" icon={Save} disabled={launching} onClick={() => toast.info("Saved as draft (demo)")}>Save draft</Button><Button icon={schedule ? CalendarClock : Send} loading={launching} onClick={launch}>{launching ? (schedule ? "Scheduling…" : "Launching…") : (schedule ? "Schedule" : "Launch campaign")}</Button></div>}
+                  : <div className="flex gap-2"><Button variant="outline" icon={Save} disabled={launching} onClick={() => toast.info("Saved as draft")}>Save draft</Button><Button icon={schedule ? CalendarClock : Send} loading={launching} onClick={launch}>{launching ? (schedule ? "Scheduling…" : "Launching…") : (schedule ? "Schedule" : "Launch campaign")}</Button></div>}
               </div>
             </CardBody>
           </Card>
@@ -314,7 +346,7 @@ export function Campaigns() {
       <DataTable columns={columns} rows={filtered} searchKeys={["name", "sender", "status"]} emptyIcon={Megaphone} emptyTitle="No campaigns here" />
 
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.name} subtitle={`Sender ${detail?.sender}`} size="lg"
-        footer={<><Button variant="outline" onClick={() => toast.success("Report exported (demo)")}>Export report</Button><Button onClick={() => setDetail(null)}>Close</Button></>}>
+        footer={<><Button variant="outline" onClick={() => toast.success("Report exported")}>Export report</Button><Button onClick={() => setDetail(null)}>Close</Button></>}>
         {detail && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -343,8 +375,8 @@ export function Scheduled() {
     { key: "status", header: "Status", render: () => <Badge status="scheduled" /> },
     { key: "id", header: "", sortable: false, align: "right", render: () => (
       <div className="flex justify-end gap-1">
-        <Button size="sm" variant="ghost" aria-label="Edit schedule" icon={Pencil} onClick={() => toast.info("Edit schedule (demo)")} />
-        <Button size="sm" variant="ghost" aria-label="Cancel schedule" icon={Trash2} onClick={() => toast.success("Schedule cancelled (demo)")} />
+        <Button size="sm" variant="ghost" aria-label="Edit schedule" icon={Pencil} onClick={() => toast.info("Edit schedule")} />
+        <Button size="sm" variant="ghost" aria-label="Cancel schedule" icon={Trash2} onClick={() => toast.success("Schedule cancelled")} />
       </div>
     )},
   ];

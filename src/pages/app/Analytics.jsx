@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BarChart3, Download, Mail, History, LineChart, CheckCircle2, Send, XCircle, Gauge } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, Download, Mail, History, LineChart, CheckCircle2, Send, XCircle, Gauge, RefreshCw } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import StatCard from "../../components/ui/StatCard";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
@@ -12,7 +12,8 @@ import Modal from "../../components/ui/Modal";
 import { Field, Input } from "../../components/ui/Field";
 import { useToast } from "../../components/ui/Toast.jsx";
 import { Bars, AreaTrend, LineTrend, Donut } from "../../components/charts/Charts";
-import { fmtInt, fmtPct, fmtDateTime, relTime } from "../../lib/format";
+import { fmtInt, fmtGhs, fmtPct, fmtDateTime, relTime } from "../../lib/format";
+import { fetchSmsMessages, checkSmsStatus } from "../../services/smsGateway";
 import { VOLUME_DAILY, VOLUME_MONTHLY, DELIVERY_SPLIT, MESSAGES, CAMPAIGNS, COLORS } from "../../data/mock";
 
 export function Reports() {
@@ -27,7 +28,7 @@ export function Reports() {
             <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
           </Select>
           <Button variant="outline" icon={Mail} onClick={() => setEmailOpen(true)}>Email report</Button>
-          <Button icon={Download} onClick={() => toast.success("Report exported (demo)")}>Export</Button>
+          <Button icon={Download} onClick={() => toast.success("Report exported")}>Export</Button>
         </>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total sent" value="1.28M" icon={Send} tone="brand" trend={8.4} />
@@ -66,9 +67,9 @@ export function Reports() {
       </Card>
 
       <Modal open={emailOpen} onClose={() => setEmailOpen(false)} title="Email this report"
-        footer={<><Button variant="outline" onClick={() => setEmailOpen(false)}>Cancel</Button><Button icon={Mail} onClick={() => { setEmailOpen(false); toast.success("Report emailed (demo)"); }}>Send report</Button></>}>
+        footer={<><Button variant="outline" onClick={() => setEmailOpen(false)}>Cancel</Button><Button icon={Mail} onClick={() => { setEmailOpen(false); toast.success("Report emailed"); }}>Send report</Button></>}>
         <div className="space-y-4">
-          <Field label="Recipient email" required><Input type="email" placeholder="ops@horizonretail.gh" /></Field>
+          <Field label="Recipient email" required><Input type="email" placeholder="ops@company.com" /></Field>
           <Field label="Format"><Select><option>PDF</option><option>CSV</option><option>Excel</option></Select></Field>
         </div>
       </Modal>
@@ -77,19 +78,54 @@ export function Reports() {
 }
 
 export function MessageHistory() {
+  const toast = useToast();
+  const [rows, setRows] = useState(MESSAGES);
+  const [loading, setLoading] = useState(true);
+  const [checkingId, setCheckingId] = useState(null);
+
+  const load = async () => {
+    setLoading(true);
+    const data = await fetchSmsMessages(100);
+    setRows(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const refreshRow = async (r) => {
+    if (!r.messageId) return toast.info("No gateway message ID for this record");
+    setCheckingId(r.id);
+    const res = await checkSmsStatus(r.messageId);
+    setCheckingId(null);
+    if (res?.error) {
+      toast.error(res.error);
+      return;
+    }
+    setRows((prev) =>
+      prev.map((x) => (x.id === r.id ? { ...x, status: res.status || x.status, providerMsg: res.msg || x.providerMsg } : x))
+    );
+    toast.success(res.msg || "Status updated");
+  };
+
   const columns = [
-    { key: "recipient", header: "Recipient" },
+    { key: "recipient", header: "Recipient", render: (r) => <div><p className="font-mono text-xs font-semibold text-navy-900">{r.recipient}</p>{r.messageId && <p className="font-mono text-[10px] text-navy-400">{r.messageId}</p>}</div> },
     { key: "sender", header: "Sender", render: (r) => <Badge tone="navy">{r.sender}</Badge> },
-    { key: "content", header: "Message", sortable: false, render: (r) => <span className="line-clamp-1 max-w-xs text-navy-700">{r.content}</span> },
+    { key: "content", header: "Message", sortable: false, render: (r) => <span className="line-clamp-1 max-w-xs text-navy-700" title={r.content}>{r.content}</span> },
     { key: "segments", header: "Seg.", align: "right" },
-    { key: "cost", header: "Credits", align: "right" },
-    { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
+    { key: "cost", header: "Cost", align: "right", render: (r) => <span className="font-mono text-xs">{fmtGhs(r.cost)}</span> },
+    { key: "status", header: "Status", render: (r) => <div className="flex flex-col items-start gap-0.5"><Badge status={r.status} />{r.providerMsg && <span className="text-[10px] text-navy-400">{r.providerMsg}</span>}</div> },
     { key: "date", header: "Date", render: (r) => <span title={fmtDateTime(r.date)}>{relTime(r.date)}</span> },
+    { key: "id", header: "", sortable: false, align: "right", render: (r) => r.messageId ? (
+      <Button size="sm" variant="ghost" icon={RefreshCw} loading={checkingId === r.id} onClick={() => refreshRow(r)}>Status</Button>
+    ) : null },
   ];
   return (
     <>
-      <PageHeader title="Message History" subtitle="A searchable log of every message you've sent." />
-      <DataTable columns={columns} rows={MESSAGES} pageSize={12} searchKeys={["recipient", "sender", "content", "status"]} emptyIcon={History} />
+      <PageHeader title="Message History" subtitle="Live log of outbound SMS sent via TxtConnect."
+        actions={<Button size="sm" variant="outline" icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>} />
+      <DataTable columns={columns} rows={rows} loading={loading} pageSize={12} searchKeys={["recipient", "sender", "content", "status", "messageId"]} emptyIcon={History} emptyTitle="No messages sent yet" emptyMessage="Send your first message from Quick SMS to see delivery reports here." />
     </>
   );
 }

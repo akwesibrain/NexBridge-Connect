@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, Send, ShieldCheck, Code2, BarChart3, Users2, Check, Globe2,
   Building2, Hospital, GraduationCap, Landmark, ShoppingBag, CircleDollarSign,
-  Layers, CalendarClock, Webhook, MessageSquare,
+  Layers, CalendarClock, Webhook, MessageSquare, TrendingUp, Smartphone, Mail, Zap,
+  ChevronDown, Menu, X,
 } from "lucide-react";
 import { Logo } from "../../brand/Logo";
 import BootSplash, { useEntrySplash } from "../../components/BootSplash";
@@ -12,24 +14,132 @@ import { cn } from "../../lib/cn";
 import { PACKAGES } from "../../data/mock";
 import { fmtGhs, fmtInt } from "../../lib/format";
 
+const NAV_PRODUCTS = [
+  { icon: TrendingUp, title: "Social Growth (SMM)", desc: "Followers, likes, views & custom comments in GHS", to: "/register" },
+  { icon: Smartphone, title: "Foreign SMS Numbers", desc: "One-time OTP numbers with auto-retry & refunds", to: "/register" },
+  { icon: Mail, title: "Disposable Email Codes", desc: "Temporary verification inboxes on clean domains", to: "/register" },
+  { icon: Code2, title: "Reseller API v2", desc: "Standard POST JSON API for scripts & panels", to: "#developers" },
+];
+
 function TopBar() {
+  const [scrolled, setScrolled] = useState(false);
+  const [prodOpen, setProdOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-30 border-b border-[#efe7dd] bg-white/85 backdrop-blur">
+    <header
+      className={cn(
+        "sticky top-0 z-30 border-b transition-all duration-200",
+        scrolled
+          ? "border-[#e7ddd1] bg-white/95 shadow-[0_4px_20px_rgba(36,31,38,0.06)] backdrop-blur-md"
+          : "border-[#efe7dd] bg-white/80 backdrop-blur"
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Link to="/" aria-label="Nexbridge Connect home"><Logo /></Link>
-        <nav className="hidden items-center gap-8 text-sm font-medium text-navy-700 md:flex">
-          <a href="#product" className="hover:text-brand-700">Product</a>
-          <a href="#developers" className="hover:text-brand-700">Developers</a>
-          <Link to="/pricing" className="hover:text-brand-700">Pricing</Link>
-          <a href="#industries" className="hover:text-brand-700">Industries</a>
+
+        {/* Desktop nav */}
+        <nav className="hidden items-center gap-1 text-sm font-medium text-navy-700 md:flex">
+          <div
+            className="relative"
+            onMouseEnter={() => setProdOpen(true)}
+            onMouseLeave={() => setProdOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setProdOpen((o) => !o)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-3.5 py-2 transition",
+                prodOpen ? "bg-brand-50 text-brand-700" : "hover:bg-surface-muted hover:text-navy-900"
+              )}
+            >
+              Products
+              <ChevronDown size={14} className={cn("transition-transform duration-200", prodOpen && "rotate-180")} />
+            </button>
+            {prodOpen && (
+              <div className="absolute left-0 top-full w-[420px] pt-2">
+                <div className="grid grid-cols-1 gap-1 rounded-2xl border border-[#e7ddd1] bg-white p-2 shadow-pop">
+                  {NAV_PRODUCTS.map((p) => {
+                    const isAnchor = p.to.startsWith("#");
+                    const Inner = (
+                      <>
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
+                          <p.icon size={17} strokeWidth={1.8} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-navy-900">{p.title}</span>
+                          <span className="block text-xs text-navy-500">{p.desc}</span>
+                        </span>
+                      </>
+                    );
+                    const cls = "group flex items-center gap-3 rounded-xl p-2.5 transition hover:bg-surface-muted";
+                    return isAnchor ? (
+                      <a key={p.title} href={p.to} onClick={() => setProdOpen(false)} className={cls}>{Inner}</a>
+                    ) : (
+                      <Link key={p.title} to={p.to} onClick={() => setProdOpen(false)} className={cls}>{Inner}</Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+          <a href="#developers" className="rounded-full px-3.5 py-2 transition hover:bg-surface-muted hover:text-navy-900">Developers</a>
+          <Link to="/pricing" className="rounded-full px-3.5 py-2 transition hover:bg-surface-muted hover:text-navy-900">Pricing</Link>
+          <a href="#industries" className="rounded-full px-3.5 py-2 transition hover:bg-surface-muted hover:text-navy-900">Industries</a>
         </nav>
+
         <div className="flex items-center gap-2">
           <Button as={Link} to="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">Sign in</Button>
           <Button as={Link} to="/register" size="sm" icon={ArrowRight} className="whitespace-nowrap">
             <span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Get started</span>
           </Button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="grid h-9 w-9 place-items-center rounded-xl border border-[#efe7dd] text-navy-700 hover:bg-surface-muted md:hidden"
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile menu drawer */}
+      {mobileOpen && (
+        <div className="border-t border-[#efe7dd] bg-white px-5 py-4 shadow-pop md:hidden">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-navy-400">Products</p>
+          <div className="grid gap-1">
+            {NAV_PRODUCTS.map((p) => {
+              const isAnchor = p.to.startsWith("#");
+              const cls = "flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium text-navy-800 hover:bg-surface-muted";
+              const Inner = (
+                <>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+                    <p.icon size={15} />
+                  </span>
+                  <span>{p.title}</span>
+                </>
+              );
+              return isAnchor ? (
+                <a key={p.title} href={p.to} onClick={() => setMobileOpen(false)} className={cls}>{Inner}</a>
+              ) : (
+                <Link key={p.title} to={p.to} onClick={() => setMobileOpen(false)} className={cls}>{Inner}</Link>
+              );
+            })}
+          </div>
+          <div className="mt-3 flex flex-col gap-1 border-t border-[#f3ece3] pt-3 text-sm font-medium text-navy-700">
+            <Link to="/pricing" onClick={() => setMobileOpen(false)} className="rounded-lg px-2.5 py-2 hover:bg-surface-muted">Pricing</Link>
+            <a href="#industries" onClick={() => setMobileOpen(false)} className="rounded-lg px-2.5 py-2 hover:bg-surface-muted">Industries</a>
+            <Link to="/login" onClick={() => setMobileOpen(false)} className="rounded-lg px-2.5 py-2 text-brand-700 hover:bg-brand-50">Sign in</Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -48,32 +158,99 @@ function BrowserFrame({ url = "app.nexbridge.tech", className, children }) {
   );
 }
 
-// The hero's product visual: a compact, real slice of the dashboard.
+const HERO_TABS = [
+  {
+    id: "sms",
+    label: "SMS Numbers",
+    icon: Smartphone,
+    url: "app.nexbridge.tech/app/verify/sms",
+    headline: "Instant foreign OTP numbers",
+    sub: "Auto-retry across top countries · automatic refund if no code arrives",
+    rows: [
+      { left: "Telegram · United States (+1)", mid: "Code: 48213", badge: "Received", tone: "green" },
+      { left: "WhatsApp · United Kingdom (+44)", mid: "Waiting · 04:12", badge: "Live", tone: "amber" },
+      { left: "Discord · Germany (+49)", mid: "Code: 903811", badge: "Received", tone: "green" },
+    ],
+  },
+  {
+    id: "smm",
+    label: "SMM Growth",
+    icon: TrendingUp,
+    url: "app.nexbridge.tech/app/growth",
+    headline: "Automated social growth orders",
+    sub: "Instagram, TikTok, YouTube, X & Telegram · refill & drip-feed ready",
+    rows: [
+      { left: "Instagram Followers · Qty 2,500", mid: "GHS 39.06", badge: "Completed", tone: "green" },
+      { left: "TikTok Views · Qty 10,000", mid: "GHS 12.50", badge: "In progress", tone: "amber" },
+      { left: "YouTube Subscribers · Qty 500", mid: "GHS 62.50", badge: "Refillable", tone: "green" },
+    ],
+  },
+  {
+    id: "email",
+    label: "Email Codes",
+    icon: Mail,
+    url: "app.nexbridge.tech/app/verify/email",
+    headline: "Disposable verification inboxes",
+    sub: "Clean domains for one-time signup codes · refunded if nothing arrives",
+    rows: [
+      { left: "discord.com · gmx.com", mid: "Code: 771234", badge: "Received", tone: "green" },
+      { left: "instagram.com · mail.com", mid: "Waiting · 09:40", badge: "Live", tone: "amber" },
+      { left: "x.com · outlook.com", mid: "Code: 552901", badge: "Received", tone: "green" },
+    ],
+  },
+];
+
+// Interactive hero showcase of the live platform modules.
 function HeroProduct() {
+  const [active, setActive] = useState("sms");
+  const tab = HERO_TABS.find((t) => t.id === active) || HERO_TABS[0];
+
   return (
-    <BrowserFrame className="mx-auto max-w-xl">
-      <div className="relative overflow-hidden" style={{ background: "linear-gradient(104deg,#ffe4d0,#ffd8c4 55%,#ffe0e6)" }}>
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-[58%]"><DeltaFlow className="h-full w-full" labels={false} /></div>
-        <div className="relative z-10 p-5">
-          <p className="font-display text-lg font-bold leading-tight text-[#3a2318]">1.21M delivered today</p>
-          <p className="mt-0.5 text-xs text-[#7a4726]">94.2% of 1.28M, across every network</p>
-          <div className="mt-4 flex gap-6">
-            {[["Delivered", "1.21M"], ["In transit", "40,000"], ["Credits", "48,250"]].map(([k, v]) => (
-              <div key={k}><p className="font-mono text-sm font-semibold text-[#3a2318]">{v}</p><p className="text-[11px] text-[#7a4726]">{k}</p></div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="divide-y divide-[#f3ece3]">
-        {[["+233 24 118 2204", "HRZ-OTP", "Delivered"], ["+233 20 554 9031", "HORIZON", "Delivered"], ["+233 27 740 1180", "HRZ-PROMO", "Sending"]].map(([to, from, st]) => (
-          <div key={to} className="flex items-center gap-3 px-5 py-2.5">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-muted text-[11px] font-semibold text-navy-700">{from.slice(0, 2)}</span>
-            <div className="min-w-0 flex-1"><p className="truncate text-[12px] font-medium text-navy-900">{to} <span className="text-navy-500">· {from}</span></p></div>
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", st === "Delivered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>{st}</span>
-          </div>
+    <div className="mx-auto w-full max-w-xl">
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {HERO_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActive(t.id)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+              active === t.id
+                ? "bg-brand-600 text-white shadow-sm"
+                : "border border-[#e7ddd1] bg-white text-navy-700 hover:border-brand-300"
+            )}
+          >
+            <t.icon size={13} />
+            {t.label}
+          </button>
         ))}
       </div>
-    </BrowserFrame>
+      <BrowserFrame url={tab.url}>
+        <div className="relative overflow-hidden" style={{ background: "linear-gradient(104deg,#ffe4d0,#ffd8c4 55%,#ffe0e6)" }}>
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-[58%]"><DeltaFlow className="h-full w-full" labels={false} /></div>
+          <div className="relative z-10 p-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#7a4726]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live in GHS
+            </span>
+            <p className="mt-2 font-display text-lg font-bold leading-tight text-[#3a2318]">{tab.headline}</p>
+            <p className="mt-1 max-w-sm text-xs text-[#7a4726]">{tab.sub}</p>
+          </div>
+        </div>
+        <div className="divide-y divide-[#f3ece3]">
+          {tab.rows.map((r) => (
+            <div key={r.left} className="flex items-center gap-3 px-5 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12.5px] font-semibold text-navy-900">{r.left}</p>
+                <p className="font-mono text-[11px] text-navy-500">{r.mid}</p>
+              </div>
+              <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", r.tone === "green" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
+                {r.badge}
+              </span>
+            </div>
+          ))}
+        </div>
+      </BrowserFrame>
+    </div>
   );
 }
 
@@ -138,10 +315,10 @@ const INDUSTRIES = [
 ];
 
 const METRICS = [
-  ["3", "networks, one API", "MTN, Telecel and AirtelTigo"],
-  ["94%+", "average delivery", "measured across all routes"],
-  ["1–3 days", "sender ID approval", "with status you can track"],
-  [fmtGhs(PACKAGES[0].perSms), "per SMS", "pay only for what you send"],
+  ["4-in-1", "unified platform", "SMM, SMS numbers, Email codes & Bulk SMS"],
+  ["GHS", "native billing", "One cash wallet with automatic refunds"],
+  ["Auto-retry", "smart SMS routing", "Up to 3 countries, never over 1.5× price"],
+  ["API v2", "reseller-ready", "Drop-in POST JSON endpoint with live keys"],
 ];
 
 function FeatureRow({ eyebrow, title, text, points, visual, reverse }) {
@@ -207,22 +384,21 @@ export function Landing() {
       <section className="relative overflow-hidden border-b border-[#efe7dd] bg-gradient-to-b from-[#fff8f1] to-white">
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-24">
           <div>
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700">
-              <Globe2 size={15} strokeWidth={1.8} /> Built for Ghana. Ready for the world.
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200/80">
+              <Zap size={13} strokeWidth={2} /> Live in Ghana · Priced in GHS
             </span>
             <h1 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-navy-900 sm:text-[52px]">
-              Reach every customer, on every network.
+              Growth, verifications, and messaging — all in one hub.
             </h1>
             <p className="mt-5 max-w-lg text-lg text-navy-600">
-              Nexbridge Connect is the SMS platform businesses, institutions and developers use to send OTPs,
-              alerts and campaigns across MTN, Telecel and AirtelTigo.
+              Order social media growth, rent foreign SMS verification numbers, grab disposable email codes, and send bulk SMS from one GHS wallet or via our v2 Reseller API.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button as={Link} to="/register" size="lg" icon={ArrowRight}>Create free account</Button>
-              <Button as={Link} to="/pricing" size="lg" variant="outline">See pricing</Button>
+              <Button as={Link} to="/login" size="lg" variant="outline">Sign in</Button>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm text-navy-700">
-              {["No setup fees", "Pay per SMS", "Live in minutes"].map((x) => (
+              {["Instant Google sign-in", "Auto-refund on failed OTPs", "Reseller API v2 included"].map((x) => (
                 <span key={x} className="inline-flex items-center gap-2"><Check size={16} className="text-emerald-600" /> {x}</span>
               ))}
             </div>
@@ -300,17 +476,15 @@ export function Landing() {
         <div className="overflow-hidden rounded-2xl border border-navy-800 bg-navy-950 shadow-pop">
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
             <span className="h-3 w-3 rounded-full bg-red-400" /><span className="h-3 w-3 rounded-full bg-amber-400" /><span className="h-3 w-3 rounded-full bg-emerald-400" />
-            <span className="ml-2 font-mono text-xs text-navy-300">send-sms.sh</span>
+            <span className="ml-2 font-mono text-xs text-navy-300">reseller-v2.sh</span>
           </div>
           <pre className="nb-scroll overflow-x-auto whitespace-pre-wrap break-words p-5 font-mono text-[11.5px] leading-relaxed text-navy-100 sm:text-[12.5px]">
-{`curl https://api.nexbridge.tech/v1/sms/send \\
-  -H "Authorization: Bearer nxb_live_..." \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "to": "+233201234567",
-    "from": "HORIZON",
-    "message": "Your OTP is 48213"
-  }'`}
+            {`curl -X POST https://cfbidzevcwnybluvxjfi.supabase.co/functions/v1/reseller-v2 \\
+  -d "key=nxb_live_YOUR_API_KEY" \\
+  -d "action=sms_buy" \\
+  -d "service=tg" \\
+  -d "country=US" \\
+  -d "auto_retry=1"`}
           </pre>
         </div>
       </section>
@@ -373,7 +547,7 @@ export function PublicPricing() {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-center text-xs text-navy-600">Prices are illustrative for this demo environment.</p>
+        <p className="mt-8 text-center text-xs text-navy-600">Enterprise and custom volumes are available on request.</p>
       </section>
       <Footer />
     </div>

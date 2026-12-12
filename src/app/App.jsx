@@ -12,6 +12,9 @@ import { Reports, MessageHistory, CampaignAnalytics } from "../pages/app/Analyti
 import { Wallet, BuyCredits, Transactions, Pricing } from "../pages/app/Finance";
 import { Developers, ApiKeys, ApiDocs, ApiLogs, Webhooks } from "../pages/app/Developers";
 import { Profile, Organization, Team, Notifications, Security } from "../pages/app/Account";
+import { NewOrder, Orders, Refills } from "../pages/app/Growth";
+import { SmsNumbers, EmailCodes } from "../pages/app/Verify";
+import { AdminProvider, AdminResellerServices, AdminResellerOrders } from "../pages/admin/Provider";
 import {
   AdminOverview, AdminCustomers, AdminCustomerDetails, AdminPricing, AdminCredits,
   AdminSenders, AdminCampaigns, AdminTransactions, AdminApi, AdminConfig, AdminUsers, AdminAudit,
@@ -35,6 +38,11 @@ export default function App() {
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="scheduled" element={<Scheduled />} />
         <Route path="templates" element={<Templates />} />
+        <Route path="growth" element={<NewOrder />} />
+        <Route path="growth/orders" element={<Orders />} />
+        <Route path="growth/refills" element={<Refills />} />
+        <Route path="verify/sms" element={<SmsNumbers />} />
+        <Route path="verify/email" element={<EmailCodes />} />
         <Route path="contacts" element={<Contacts />} />
         <Route path="groups" element={<Groups />} />
         <Route path="import" element={<ImportContacts />} />
@@ -73,6 +81,9 @@ export default function App() {
         <Route path="config" element={<AdminConfig />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="audit" element={<AdminAudit />} />
+        <Route path="provider" element={<AdminProvider />} />
+        <Route path="services" element={<AdminResellerServices />} />
+        <Route path="reseller-orders" element={<AdminResellerOrders />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />

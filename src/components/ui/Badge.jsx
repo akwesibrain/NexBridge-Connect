@@ -11,6 +11,8 @@ export const statusTone = {
   delivered: "green", approved: "green", active: "green", completed: "green", success: "green", paid: "green",
   pending: "amber", scheduled: "amber", processing: "amber", queued: "amber", draft: "gray",
   failed: "red", rejected: "red", cancelled: "red", revoked: "red", suspended: "red",
+  waiting: "amber", received: "green", refunded: "navy", partial: "amber", "in progress": "blue", canceled: "red",
+
 };
 export default function Badge({ tone, status, children, className }) {
   const t = tone || statusTone[String(status || children).toLowerCase()] || "gray";

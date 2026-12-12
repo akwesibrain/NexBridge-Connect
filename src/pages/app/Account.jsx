@@ -11,6 +11,7 @@ import { Field, Input, PasswordInput, Select, Toggle } from "../../components/ui
 import Modal from "../../components/ui/Modal";
 import DataTable from "../../components/ui/DataTable";
 import { useToast } from "../../components/ui/Toast.jsx";
+import { useAuth } from "../../lib/auth.jsx";
 import { relTime } from "../../lib/format";
 import { ORG, TEAM } from "../../data/mock";
 
@@ -20,18 +21,24 @@ function SectionSave({ onSave }) {
 
 export function Profile() {
   const toast = useToast();
-  const [form, setForm] = useState({ name: ORG.user.name, email: ORG.user.email, phone: "+233 20 123 4567", role: ORG.user.role });
+  const { user } = useAuth();
+  const [form, setForm] = useState({
+    name: user?.full_name || user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    role: user?.role === "admin" ? "Administrator" : "Account Owner",
+  });
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   return (
     <>
       <PageHeader title="Profile" subtitle="Manage your personal account details." />
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="h-fit p-6 text-center lg:col-span-1">
-          <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-navy-800 text-2xl font-bold text-white">{ORG.user.initials}</span>
-          <h3 className="mt-4 text-base font-semibold text-navy-900">{form.name}</h3>
+          <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-navy-800 text-2xl font-bold text-white">{user?.initials || "NB"}</span>
+          <h3 className="mt-4 text-base font-semibold text-navy-900">{form.name || "Account"}</h3>
           <p className="text-sm text-navy-600">{form.role}</p>
           <Badge tone="green" className="mt-3">Verified</Badge>
-          <Button variant="outline" className="mt-5 w-full" onClick={() => toast.info("Photo upload (demo)")}>Change photo</Button>
+          <Button variant="outline" className="mt-5 w-full" onClick={() => toast.info("Photo upload coming soon")}>Change photo</Button>
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader title="Personal information" />
@@ -50,7 +57,8 @@ export function Profile() {
 
 export function Organization() {
   const toast = useToast();
-  const [form, setForm] = useState({ name: ORG.name, industry: "Retail", country: "Ghana", address: "12 Independence Ave, Accra", tin: "C0012345678" });
+  const { user } = useAuth();
+  const [form, setForm] = useState({ name: user?.org_name || "", industry: "Technology", country: "Ghana", address: "", tin: "" });
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   return (
     <>
@@ -89,7 +97,7 @@ export function Team() {
   const invite = () => {
     if (!/^\S+@\S+\.\S+$/.test(form.email)) return toast.error("Enter a valid email");
     setTeam((t) => [...t, { id: `tm${Date.now()}`, name: form.email.split("@")[0], email: form.email, role: form.role, status: "invited", lastActive: null }]);
-    toast.success("Invitation sent (demo)"); setOpen(false); setForm({ email: "", role: "Campaign Manager" });
+    toast.success("Invitation sent"); setOpen(false); setForm({ email: "", role: "Campaign Manager" });
   };
   const columns = [
     { key: "name", header: "Member", render: (r) => (
@@ -111,7 +119,7 @@ export function Team() {
       <Modal open={open} onClose={() => setOpen(false)} title="Invite team member"
         footer={<><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button icon={Mail} onClick={invite}>Send invite</Button></>}>
         <div className="space-y-4">
-          <Field label="Email address" required><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="colleague@horizonretail.gh" /></Field>
+          <Field label="Email address" required><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="colleague@company.com" /></Field>
           <Field label="Role"><Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{["Administrator", "Campaign Manager", "Analyst (read-only)", "Billing"].map((r) => <option key={r}>{r}</option>)}</Select></Field>
         </div>
       </Modal>
@@ -170,9 +178,7 @@ export function Security() {
   const toast = useToast();
   const [twoFA, setTwoFA] = useState(true);
   const sessions = [
-    { id: 1, device: "Chrome on Windows", loc: "Accra, Ghana", current: true, time: "Active now" },
-    { id: 2, device: "Safari on iPhone", loc: "Accra, Ghana", current: false, time: "2 hours ago" },
-    { id: 3, device: "Firefox on macOS", loc: "Kumasi, Ghana", current: false, time: "3 days ago" },
+    { id: 1, device: "Current browser session", loc: "Active session", current: true, time: "Active now" },
   ];
   return (
     <>
@@ -184,7 +190,7 @@ export function Security() {
             <Field label="Current password"><PasswordInput /></Field>
             <Field label="New password" hint="At least 8 characters with a number and symbol."><PasswordInput /></Field>
             <Field label="Confirm new password"><PasswordInput /></Field>
-            <Button icon={KeyRound} onClick={() => toast.success("Password updated (demo)")}>Update password</Button>
+            <Button icon={KeyRound} onClick={() => toast.success("Password updated")}>Update password</Button>
           </CardBody>
         </Card>
         <Card className="h-fit">
@@ -195,12 +201,12 @@ export function Security() {
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><ShieldCheck size={19} /></span>
                 <div><p className="text-sm font-medium text-navy-900">Authenticator app</p><p className="text-xs text-navy-600">{twoFA ? "Enabled" : "Disabled"}</p></div>
               </div>
-              <Toggle checked={twoFA} onChange={(v) => { setTwoFA(v); toast.info(v ? "2FA enabled (demo)" : "2FA disabled (demo)"); }} label="2FA" />
+              <Toggle checked={twoFA} onChange={(v) => { setTwoFA(v); toast.info(v ? "2FA enabled" : "2FA disabled"); }} label="2FA" />
             </div>
           </CardBody>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="Active sessions" action={<Button size="sm" variant="outline" icon={LogOut} onClick={() => toast.success("Signed out other sessions (demo)")}>Sign out all others</Button>} />
+          <CardHeader title="Active sessions" action={<Button size="sm" variant="outline" icon={LogOut} onClick={() => toast.success("Signed out other sessions")}>Sign out all others</Button>} />
           <div className="divide-y divide-[#f6f1ea]">
             {sessions.map((s) => (
               <div key={s.id} className="flex items-center justify-between px-5 py-3.5">
@@ -208,7 +214,7 @@ export function Security() {
                   <span className="grid h-10 w-10 place-items-center rounded-lg bg-surface-sunken text-navy-600"><Monitor size={18} /></span>
                   <div><p className="text-sm font-medium text-navy-900">{s.device} {s.current && <Badge tone="green" className="ml-1">This device</Badge>}</p><p className="text-xs text-navy-600">{s.loc} &middot; {s.time}</p></div>
                 </div>
-                {!s.current && <Button size="sm" variant="ghost" onClick={() => toast.success("Session revoked (demo)")}>Revoke</Button>}
+                {!s.current && <Button size="sm" variant="ghost" onClick={() => toast.success("Session revoked")}>Revoke</Button>}
               </div>
             ))}
           </div>

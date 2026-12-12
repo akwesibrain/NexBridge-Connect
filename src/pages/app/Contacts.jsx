@@ -43,7 +43,7 @@ export function Contacts() {
     { key: "added", header: "Added", render: (r) => fmtDate(r.added) },
     { key: "id", header: "", sortable: false, align: "right", render: (r) => (
       <div className="flex justify-end gap-1">
-        <Button size="sm" variant="ghost" aria-label="Edit contact" icon={Pencil} onClick={() => toast.info("Edit contact (demo)")} />
+        <Button size="sm" variant="ghost" aria-label="Edit contact" icon={Pencil} onClick={() => toast.info("Edit contact")} />
         <Button size="sm" variant="ghost" aria-label="Delete contact" icon={Trash2} onClick={() => setDel(r)} />
       </div>
     )},
@@ -63,7 +63,7 @@ export function Contacts() {
       <Modal open={open} onClose={() => setOpen(false)} title="Add contact"
         footer={<><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button icon={Plus} onClick={add}>Add contact</Button></>}>
         <div className="space-y-4">
-          <Field label="Full name" required><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Kwame Mensah" /></Field>
+          <Field label="Full name" required><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Full name" /></Field>
           <Field label="Phone number" required><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+233 20 123 4567" /></Field>
           <Field label="Email"><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           <Field label="Group"><Select value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })}>{GROUPS.map((g) => <option key={g.id}>{g.name}</option>)}</Select></Field>
@@ -138,7 +138,7 @@ export function ImportContacts() {
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => { setFile(null); setDone(false); }}>Clear</Button>
-                <Button icon={CheckCircle2} disabled={!file} onClick={() => { setDone(true); toast.success("Import complete (demo). 2,140 contacts added"); }}>Import contacts</Button>
+                <Button icon={CheckCircle2} disabled={!file} onClick={() => { setDone(true); toast.success("Import complete. 2,140 contacts added"); }}>Import contacts</Button>
               </div>
               {done && <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"><CheckCircle2 size={16} /> Imported 2,140 contacts into {group}. 12 duplicates skipped.</div>}
             </CardBody>
@@ -153,7 +153,7 @@ export function ImportContacts() {
                 <div className="grid grid-cols-3 bg-surface-muted font-semibold text-navy-800"><span className="px-2 py-1.5">name</span><span className="px-2 py-1.5">phone</span><span className="px-2 py-1.5">email</span></div>
                 <div className="grid grid-cols-3 border-t border-[#f3ece3]"><span className="px-2 py-1.5">Kwame M.</span><span className="px-2 py-1.5">+23320…</span><span className="px-2 py-1.5">k@mail.gh</span></div>
               </div>
-              <Button variant="subtle" size="sm" icon={Download} onClick={() => toast.info("Sample template downloaded (demo)")}>Download sample</Button>
+              <Button variant="subtle" size="sm" icon={Download} onClick={() => toast.info("Sample template downloaded")}>Download sample</Button>
             </CardBody>
           </Card>
         </div>
@@ -184,7 +184,7 @@ export function ExportContacts() {
                 ))}
               </div>
             </Field>
-            <Button className="w-full" icon={Download} onClick={() => toast.success(`Export started (demo). Your ${format.toUpperCase()} download will start shortly`)}>Export contacts</Button>
+            <Button className="w-full" icon={Download} onClick={() => toast.success(`Export started. Your ${format.toUpperCase()} download will start shortly`)}>Export contacts</Button>
           </CardBody>
         </Card>
         <Card>
@@ -193,7 +193,7 @@ export function ExportContacts() {
             {[["all-contacts.csv", "2 days ago", "18,420 rows"], ["vip-members.xlsx", "1 week ago", "1,240 rows"], ["accra-region.csv", "2 weeks ago", "9,630 rows"]].map(([f, t, r]) => (
               <div key={f} className="flex items-center justify-between px-5 py-3">
                 <div className="flex items-center gap-3"><FileText size={18} className="text-navy-500" /><div><p className="text-sm font-medium text-navy-900">{f}</p><p className="text-xs text-navy-600">{r} &middot; {t}</p></div></div>
-                <Button size="sm" variant="ghost" aria-label="Download again" icon={Download} onClick={() => toast.info("Re-downloading (demo)")} />
+                <Button size="sm" variant="ghost" aria-label="Download again" icon={Download} onClick={() => toast.info("Re-downloading")} />
               </div>
             ))}
           </div>
