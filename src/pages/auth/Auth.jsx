@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Info } from "lucide-react";
-import DeltaFlow from "../../components/DeltaFlow";
+import SmsRelay from "../../components/SmsRelay";
 import { Logo } from "../../brand/Logo";
 import BootSplash, { useEntrySplash } from "../../components/BootSplash";
 import Button from "../../components/ui/Button";
@@ -31,9 +31,7 @@ function AuthFrame({ title, subtitle, children, footer }) {
           <p className="text-[14px] text-white/55">Live across every network</p>
           <p className="mt-3 max-w-md font-display text-[40px] font-semibold leading-[1.04] tracking-display">Connect. Communicate. Deliver.</p>
         </div>
-        <div className="relative -mx-6 aspect-[540/340]">
-          <DeltaFlow idPrefix="auth" className="absolute inset-0 h-full w-full" />
-        </div>
+        <SmsRelay className="relative my-10 w-full max-w-[560px] self-center" />
         <dl className="relative grid grid-cols-3 border-t border-white/10 pt-7 text-white">
           {[["94.2%", "Average delivery"], ["3", "Networks, one API"], ["24/7", "Route monitoring"]].map(([figureValue, figureLabel]) => (
             <div key={figureLabel}>

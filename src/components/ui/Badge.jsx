@@ -16,13 +16,18 @@ export const statusTone = {
   failed: "red", rejected: "red", cancelled: "red", revoked: "red", suspended: "red",
 };
 
+const capitalizeStatusWord = (badgeText) =>
+  typeof badgeText === "string" && badgeText === badgeText.toLowerCase()
+    ? badgeText.charAt(0).toUpperCase() + badgeText.slice(1)
+    : badgeText;
+
 export default function Badge({ tone, status, children, className, dot = true }) {
   const resolvedTone = tone || statusTone[String(status || children).toLowerCase()] || "gray";
   const toneClasses = TONE_CLASSES[resolvedTone];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset capitalize", toneClasses.pill, className)}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", toneClasses.pill, className)}>
       {dot && toneClasses.dot && <span className={cn("h-1.5 w-1.5 rounded-full", toneClasses.dot)} aria-hidden="true" />}
-      {children || status}
+      {capitalizeStatusWord(children || status)}
     </span>
   );
 }

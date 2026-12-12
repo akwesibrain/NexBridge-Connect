@@ -148,6 +148,8 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
 
   const flatNavigation = useMemo(() => flattenNavigation(navigationGroups), [navigationGroups]);
   const activeNavItem = findActiveNavItem(flatNavigation, location.pathname);
+  const breadcrumbGroup = activeNavItem?.group ?? (isAdmin ? "Administration" : "Overview");
+  const breadcrumbPage = activeNavItem?.label ?? "Details";
 
   useEffect(() => {
     setRouteProgress(18);
@@ -232,9 +234,11 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
           <Link to={isAdmin ? "/admin" : "/app"} aria-label="Nexbridge Connect home" className="md:hidden"><BrandMark className="text-brand-600" size={28} /></Link>
 
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-[13.5px] md:flex">
-            <span className="truncate text-navy-500">{activeNavItem?.group ?? (isAdmin ? "Administration" : "Overview")}</span>
-            <ChevronRight size={14} className="shrink-0 text-navy-300" />
-            <span className="truncate font-semibold text-navy-900">{activeNavItem?.label ?? "Details"}</span>
+            {breadcrumbGroup !== breadcrumbPage && (<>
+              <span className="truncate text-navy-500">{breadcrumbGroup}</span>
+              <ChevronRight size={14} className="shrink-0 text-navy-300" />
+            </>)}
+            <span className="truncate font-semibold text-navy-900">{breadcrumbPage}</span>
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
