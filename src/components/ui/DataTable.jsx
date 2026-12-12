@@ -89,7 +89,7 @@ export default function DataTable({
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     className={cn("border-b border-line-soft transition-colors last:border-0 hover:bg-surface-muted/60", onRowClick && "cursor-pointer")}>
                     {columns.map((c) => (
-                      <td key={c.key} className={cn(dense ? "px-4 py-2" : "px-4 py-3", "align-middle text-navy-800", c.align === "right" && "text-right", c.cellClass)}>
+                      <td key={c.key} className={cn(dense ? "px-4 py-2" : "px-4 py-3", "whitespace-nowrap align-middle text-navy-800", c.align === "right" && "text-right", c.cellClass)}>
                         {c.render ? c.render(row) : row[c.key]}
                       </td>
                     ))}
