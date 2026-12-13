@@ -165,15 +165,15 @@ function CommandPalette({ isOpen, onClose, flatNavigation }) {
   );
 }
 
-function CreditMeter() {
-  const remainingPercent = Math.round((ORG.credits / MONTHLY_CREDIT_ALLOWANCE) * 100);
+function CreditMeter({ creditBalance }) {
+  const remainingPercent = Math.min(100, Math.round((creditBalance / MONTHLY_CREDIT_ALLOWANCE) * 100));
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
       <div className="flex items-baseline justify-between">
         <span className="text-[12px] text-white/50">Credits left</span>
         <Link to="/app/buy-credits" className="text-[12px] font-semibold text-gold-300 hover:text-gold-200">Top up</Link>
       </div>
-      <p className="mt-1 font-display text-xl font-semibold tracking-[-0.02em] text-white tabular">{fmtInt(ORG.credits)}</p>
+      <p className="mt-1 font-display text-xl font-semibold tracking-[-0.02em] text-white tabular">{fmtInt(creditBalance)}</p>
       <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-gold-400" style={{ width: `${remainingPercent}%` }} />
       </div>
@@ -221,6 +221,15 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
     return () => window.removeEventListener("keydown", openPaletteOnShortcut);
   }, []);
 
+  const { impersonation } = usePlatformControls();
+  const workspaceName = impersonation?.customerName ?? ORG.name;
+  const activeWorkspace = {
+    name: workspaceName,
+    plan: impersonation?.customerPlan ?? ORG.plan,
+    credits: impersonation?.customerCredits ?? ORG.credits,
+    initials: workspaceName.split(" ").filter((word) => /^[A-Za-z]/.test(word)).slice(0, 2).map((word) => word[0].toUpperCase()).join(""),
+  };
+
   const sidebar = (
     <div className={cn("on-night flex h-full flex-col bg-night text-white transition-[width] duration-200",
       isSidebarCollapsed ? "w-[72px]" : "w-[256px]")}>
@@ -235,11 +244,11 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
           <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left transition hover:bg-white/[0.07]">
             <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg font-display text-[13px] font-semibold",
               isAdmin ? "bg-gold-400 text-night" : "bg-brand-600 text-white")}>
-              {isAdmin ? "NX" : "HR"}
+              {isAdmin ? "NX" : activeWorkspace.initials}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold text-white">{isAdmin ? "Nexbridge Operations" : ORG.name}</span>
-              <span className="block truncate text-[11.5px] text-white/45">{isAdmin ? "Admin console" : `${ORG.plan} plan`}</span>
+              <span className="block truncate text-[13px] font-semibold text-white">{isAdmin ? "Nexbridge Operations" : activeWorkspace.name}</span>
+              <span className="block truncate text-[11.5px] text-white/45">{isAdmin ? "Admin console" : `${activeWorkspace.plan} plan`}</span>
             </span>
             <ChevronsUpDown size={15} className="shrink-0 text-white/35" />
           </button>
@@ -249,7 +258,7 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
       <SidebarNavigation navigationGroups={navigationGroups} isCollapsed={isSidebarCollapsed} onNavigate={() => setIsMobileSidebarOpen(false)} />
 
       <div className="space-y-2 border-t border-white/[0.07] p-3">
-        {!isAdmin && !isSidebarCollapsed && <CreditMeter />}
+        {!isAdmin && !isSidebarCollapsed && <CreditMeter creditBalance={activeWorkspace.credits} />}
         <button onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
           className={cn("hidden w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-white/50 transition hover:bg-white/[0.04] hover:text-white lg:flex",
             isSidebarCollapsed && "justify-center")}>

@@ -62,7 +62,10 @@ export function PlatformControlsProvider({ children }) {
   };
 
   const startImpersonation = (customer) => {
-    setControls((current) => ({ ...current, impersonation: { customerId: customer.id, customerName: customer.org, since: new Date().toISOString() } }));
+    setControls((current) => ({ ...current, impersonation: {
+      customerId: customer.id, customerName: customer.org, customerPlan: customer.plan, customerContact: customer.contact,
+      customerCredits: customer.credits, since: new Date().toISOString(),
+    } }));
     recordAuditEvent("Started viewing as customer", customer.id);
   };
   const endImpersonation = () => {

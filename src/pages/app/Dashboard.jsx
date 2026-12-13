@@ -10,6 +10,7 @@ import DeltaFlow from "../../components/DeltaFlow";
 import { AreaTrend, Donut } from "../../components/charts/Charts";
 import { fmtInt, fmtPct, fmtGhs, relTime } from "../../lib/format";
 import { useAuth } from "../../lib/auth.jsx";
+import { usePlatformControls } from "../../lib/platformControls.jsx";
 import {
   ORG, VOLUME_MONTHLY, DELIVERY_SPLIT, MESSAGES, CAMPAIGNS, TRANSACTIONS, COLORS,
 } from "../../data/mock";
@@ -27,7 +28,8 @@ const greetingForHour = (hour) => (hour < 12 ? "Good morning" : hour < 17 ? "Goo
 
 function TodayHero({ isLoading }) {
   const { user } = useAuth();
-  const firstName = (user?.name || ORG.user.name).split(" ")[0];
+  const { impersonation } = usePlatformControls();
+  const firstName = (impersonation?.customerContact || user?.name || ORG.user.name).split(" ")[0];
   const heroFigures = [
     { label: "Delivery rate", value: fmtPct(94.2) },
     { label: "In transit", value: fmtInt(IN_TRANSIT_NOW) },
