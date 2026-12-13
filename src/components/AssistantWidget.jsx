@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bot, Send, X, MessageSquare } from "lucide-react";
+import { Send, X } from "lucide-react";
 import { cn } from "../lib/cn";
 
 // Rule-based mock assistant. No backend: it matches keywords and replies with
 // canned, genuinely useful guidance that can deep-link into the app.
 const CUSTOMER = {
-  greeting: "Hi! I'm the Nexbridge assistant. I can help you send messages, check delivery, manage contacts, buy credits and more. What do you need?",
+  greeting: "Hi, my name is Sarah, a representative of NexBridge Connect. How may I help you today?",
   suggestions: ["How do I send an SMS?", "Check delivery rate", "Buy more credits", "Register a sender ID"],
   intents: [
     { k: ["bulk", "campaign", "many", "mass"], t: "For a campaign to many people, use Bulk SMS: pick contact groups, write your message with {variables}, preview the cost, then send or schedule it.", a: { label: "Open Bulk SMS", to: "/app/bulk-sms" } },
@@ -24,7 +24,7 @@ const CUSTOMER = {
 };
 
 const PUBLIC = {
-  greeting: "Hi! I'm the Nexbridge assistant. I can help you explore our services, check pricing or get started. What would you like to know?",
+  greeting: "Hi, my name is Sarah, a representative of NexBridge Connect. How may I help you today?",
   suggestions: ["See pricing", "Create an account", "Sign in"],
   intents: [
     { k: ["price", "pricing", "cost", "credit"], t: "Explore our pricing and available packages.", a: { label: "See pricing", to: "/pricing" } },
@@ -35,7 +35,7 @@ const PUBLIC = {
 };
 
 const ADMIN = {
-  greeting: "Hi! I'm the admin assistant. I can help with approvals, customers, pricing, transactions and platform health. What do you need?",
+  greeting: "Hi, my name is Sarah, a representative of NexBridge Connect. How may I help you today?",
   suggestions: ["Pending sender approvals", "Find a customer", "View revenue", "Check platform status"],
   intents: [
     { k: ["approv", "pending", "sender", "reject", "review"], t: "Pending sender ID requests are under Sender IDs. Review each one and approve or reject it; the overview also shows how many are waiting.", a: { label: "Review sender IDs", to: "/admin/senders" } },
@@ -98,24 +98,24 @@ export default function AssistantWidget({ variant = "customer" }) {
       {/* Launcher */}
       <button
         onClick={() => setOpen((o) => !o)}
-        aria-label={open ? "Close assistant" : "Open assistant, online"}
+        aria-label={open ? "Close chat with Sarah" : "Chat with Sarah, online"}
         aria-expanded={open}
-        aria-controls="nexbridge-assistant"
+        aria-controls="sarah-chat"
         className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-brand-600 text-white shadow-pop transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2">
-        {open ? <X size={22} /> : <MessageSquare size={22} />}
+        {open ? <X size={22} /> : <img src="/images/sarah.png" alt="" width={56} height={56} className="h-full w-full rounded-full object-cover" />}
         <span aria-hidden="true" className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500" />
       </button>
 
       {/* Panel */}
       {open && (
-        <div id="nexbridge-assistant" role="dialog" aria-label="Nexbridge assistant"
+        <div id="sarah-chat" role="dialog" aria-label="Chat with Sarah"
           className="fixed bottom-24 right-5 z-40 flex h-[480px] max-h-[calc(100vh-7rem)] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-[#efe7dd] bg-white shadow-pop">
           {/* header */}
           <div className="flex items-center gap-3 border-b border-[#efe7dd] bg-surface-muted px-4 py-3">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-600 text-white"><Bot size={18} /></span>
+            <img src="/images/sarah.png" alt="Sarah" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full object-cover" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-navy-900">Nexbridge Assistant</p>
-              <p className="flex items-center gap-1.5 text-[11px] text-navy-500"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />Online - Automated assistant</p>
+              <p className="text-sm font-semibold text-navy-900">Sarah</p>
+              <p className="flex items-center gap-1.5 text-[11px] text-navy-500"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />Online</p>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-lg p-1.5 text-navy-500 hover:bg-surface-sunken hover:text-navy-700"><X size={16} /></button>
           </div>
@@ -154,7 +154,7 @@ export default function AssistantWidget({ variant = "customer" }) {
 
           {/* input */}
           <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="flex items-center gap-2 border-t border-[#efe7dd] p-3">
-            <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message the assistant"
+            <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message Sarah"
               placeholder="Ask about sending, credits, reports…" className="nb-input" />
             <button type="submit" aria-label="Send" disabled={!input.trim() || typing}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-brand-600 text-white transition hover:bg-brand-700 disabled:opacity-50">
