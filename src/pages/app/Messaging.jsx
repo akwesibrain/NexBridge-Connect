@@ -164,13 +164,13 @@ export function QuickSms() {
 
   return (
     <>
-      <PageHeader title="Quick SMS" subtitle="Send a live SMS to one or more recipients via TxtConnect."
+      <PageHeader title="Quick SMS" subtitle="Send a live SMS to one or more recipients through NexBridge."
         actions={<Button variant="outline" icon={FileText} onClick={() => setTplOpen(true)}>Use template</Button>} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card>
             <CardBody className="space-y-4">
-              <Field label="Sender ID" hint="2–11 alphanumeric characters (registered TxtConnect sender name).">
+              <Field label="Sender ID" hint="2–11 alphanumeric characters (approved sender name).">
                 <Input value={sender} onChange={(e) => setSender(e.target.value)} maxLength={11} placeholder="NexBridge" />
                 {savedSenders.length > 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -350,7 +350,7 @@ export function BulkSms() {
 
   return (
     <>
-      <PageHeader title="Bulk SMS" subtitle="Upload or paste recipients and send live campaigns via TxtConnect." />
+      <PageHeader title="Bulk SMS" subtitle="Upload or paste recipients and send live SMS campaigns." />
       {/* Stepper */}
       <div className="mb-6 flex items-center">
         {STEPS.map((s, i) => (
@@ -410,7 +410,7 @@ export function BulkSms() {
               {step === 1 && (
                 <div className="space-y-4">
                   <h3 className="text-sm font-semibold text-navy-900">Choose your Sender ID</h3>
-                  <Field label="Sender ID" required hint="2–11 alphanumeric characters (registered TxtConnect sender name).">
+                  <Field label="Sender ID" required hint="2–11 alphanumeric characters (approved sender name).">
                     <Input value={sender} onChange={(e) => setSender(e.target.value)} maxLength={11} placeholder="NexBridge" />
                   </Field>
                   <div className="space-y-2">

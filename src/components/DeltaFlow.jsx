@@ -19,7 +19,7 @@ const DEFAULT_ROUTES = [
   { id: "smm", name: "SMM Growth", share: 42, subtitle: "Active route" },
   { id: "sms", name: "SMS Numbers", share: 28, subtitle: "Auto-retry" },
   { id: "email", name: "Email Codes", share: 18, subtitle: "Live inboxes" },
-  { id: "gateway", name: "SMS Gateway", share: 12, subtitle: "TxtConnect" },
+  { id: "gateway", name: "SMS Gateway", share: 12, subtitle: "Direct route" },
 ];
 
 export default function DeltaFlow({ className, labels = true, idPrefix = "df" }) {

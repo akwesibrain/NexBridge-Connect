@@ -45,7 +45,7 @@ async function callTxtConnect(
     return {
       ok: false,
       status: 503,
-      data: { error: "TXTCONNECT_API_KEY is not configured in Supabase Edge Function secrets." },
+      data: { error: "SMS gateway is temporarily unavailable. Please try again shortly." },
     };
   }
   const init: RequestInit = {

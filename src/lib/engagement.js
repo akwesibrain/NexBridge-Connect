@@ -113,7 +113,7 @@ export function computeMilestones({
     },
     {
       id: "first-sms",
-      title: "Send your first live TxtConnect SMS",
+      title: "Send your first live SMS",
       desc: "Send a fast branded SMS directly to any Ghana or international number.",
       done: hasOutboundSms,
       cta: "Send Quick SMS",

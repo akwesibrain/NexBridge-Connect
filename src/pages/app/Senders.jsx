@@ -183,7 +183,7 @@ export function Senders() {
     <>
       <PageHeader
         title="Sender IDs"
-        subtitle="The brand names recipients see when your TxtConnect SMS arrives."
+        subtitle="The brand names recipients see when your SMS arrives."
         actions={
           <div className="flex gap-2">
             <Button variant="outline" size="sm" icon={RefreshCw} loading={loading} onClick={loadSenders}>Refresh</Button>
@@ -257,7 +257,7 @@ export function Senders() {
           </Field>
           <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-navy-600">
             <Info size={14} className="mt-0.5 shrink-0 text-navy-400" />
-            Make sure your Sender ID is also active on TxtConnect for live telecom delivery.
+            Approved Sender IDs are routed automatically across supported mobile networks.
           </p>
         </div>
       </Modal>

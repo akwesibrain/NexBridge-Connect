@@ -217,7 +217,7 @@ export function MessageHistory() {
   ];
   return (
     <>
-      <PageHeader title="Message History" subtitle="Live log of outbound SMS sent via TxtConnect."
+      <PageHeader title="Message History" subtitle="Live log of outbound SMS sent through NexBridge."
         actions={<Button size="sm" variant="outline" icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>} />
       <DataTable columns={columns} rows={rows} loading={loading} pageSize={12} searchKeys={["recipient", "sender", "content", "status", "messageId"]} emptyIcon={History} emptyTitle="No messages sent yet" emptyMessage="Send your first message from Quick SMS to see delivery reports here." />
     </>

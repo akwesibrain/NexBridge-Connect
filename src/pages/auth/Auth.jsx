@@ -430,7 +430,7 @@ export function Register({ defaultPortal = "personal" }) {
           <Input type="email" value={form.email} onChange={set("email")} placeholder={accountType === "organization" ? "team@company.gh" : "you@gmail.com"} required disabled={submitting} />
         </Field>
 
-        <Field label="Phone number (SMS OTP required)" required hint="Must be unique. A 6-digit TxtConnect SMS code will verify your number.">
+        <Field label="Phone number (SMS OTP required)" required hint="Must be unique. A 6-digit SMS code will verify your number.">
           <Input value={form.phone} onChange={set("phone")} placeholder="+233 24 000 0000" required disabled={submitting} />
         </Field>
 

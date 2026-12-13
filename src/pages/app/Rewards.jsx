@@ -87,7 +87,7 @@ export default function Rewards() {
               Unlock perks as you grow &amp; invite friends.
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-white/65">
-              Every GHS spent across SMS numbers, email codes, Digital Store packages, social growth, and TxtConnect SMS counts toward your lifetime tier.
+              Every GHS spent across SMS numbers, email codes, Digital Store packages, social growth, and outbound SMS counts toward your lifetime tier.
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Button

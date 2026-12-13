@@ -400,7 +400,7 @@ const LIVE_SMS_TIERS = [
     units: 1000,
     discount: 0,
     popular: false,
-    features: ["Instant TxtConnect Ghana delivery", "Custom Sender ID (up to 11 chars)", "Pay directly from GHS wallet", "Real-time delivery status"],
+    features: ["Instant direct Ghana SMS delivery", "Custom Sender ID (up to 11 chars)", "Pay directly from GHS wallet", "Real-time delivery status"],
   },
   {
     name: "Growth Volume",
@@ -453,7 +453,7 @@ export function Pricing() {
     <>
       <PageHeader
         title="SMS Pricing"
-        subtitle="Live pay-as-you-go TxtConnect SMS rates billed straight from your GHS wallet."
+        subtitle="Live pay-as-you-go SMS rates billed straight from your GHS wallet."
         actions={<Button as={Link} to="/app/wallet" icon={WalletIcon}>Top up wallet ({fmtGhs(cash)})</Button>}
       />
 
@@ -462,7 +462,7 @@ export function Pricing() {
         <Card className="on-night nb-night border-white/10 text-white">
           <CardBody className="flex h-full flex-col justify-between p-6">
             <div>
-              <Badge tone="green">TxtConnect Live Rate</Badge>
+              <Badge tone="green">Live SMS Rate</Badge>
               <p className="mt-4 text-xs text-white/60">Current base rate per SMS segment</p>
               <p className="mt-1 font-display text-4xl font-bold tracking-tight text-white tabular">
                 {loading ? "…" : fmtGhs(rate)}
@@ -531,7 +531,7 @@ export function Pricing() {
         })}
       </div>
       <p className="mt-6 text-xs text-navy-500">
-        All outbound SMS are billed per delivered/accepted segment via TxtConnect; failed recipients are automatically reversed to your GHS wallet.
+        All outbound SMS are billed per delivered/accepted segment; failed recipients are automatically reversed to your GHS wallet.
       </p>
     </>
   );

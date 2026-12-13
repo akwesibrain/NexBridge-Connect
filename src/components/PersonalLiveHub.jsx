@@ -557,7 +557,7 @@ export default function PersonalLiveHub({ cash }) {
     const res = await sendSms({ to, from: sender, sms: qsMessage.trim() });
     setQsSending(false);
     if (res?.error) return toast.error(res.error);
-    toast.success(`Live SMS sent via TxtConnect${res?.messageId ? ` · ID ${res.messageId}` : ""}`);
+    toast.success(`SMS sent${res?.messageId ? ` · ID ${res.messageId}` : ""}`);
     setQsPhone("");
     setQsMessage("");
   };
@@ -1052,13 +1052,13 @@ export default function PersonalLiveHub({ cash }) {
               rows={3}
               value={qsMessage}
               onChange={(e) => setQsMessage(e.target.value)}
-              placeholder="Write your SMS message (sent live via TxtConnect Ghana gateway)…"
+              placeholder="Write your SMS message (delivered instantly via NexBridge SMS Gateway)…"
               className="text-xs"
               required
             />
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted/50 px-3.5 py-2.5">
               <div className="flex flex-wrap items-center gap-2.5 text-xs text-navy-600">
-                <Badge tone="green">TxtConnect Live</Badge>
+                <Badge tone="green">SMS Gateway Live</Badge>
                 <span>{qsSeg.length} chars · {qsSeg.segments} seg{qsSeg.segments === 1 ? "" : "s"}</span>
                 <span className="font-mono font-semibold text-navy-900">Est. {fmtGhs(qsSeg.segments * 0.04)}</span>
               </div>

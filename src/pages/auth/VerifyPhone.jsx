@@ -70,7 +70,7 @@ export default function VerifyPhone() {
     }
     setStep("code");
     setCooldown(res.cooldown || 60);
-    toast.success("6-digit SMS code sent via TxtConnect!");
+    toast.success("6-digit SMS verification code sent!");
   };
 
   const handleVerify = async (e) => {

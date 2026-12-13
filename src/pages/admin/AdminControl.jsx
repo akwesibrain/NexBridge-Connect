@@ -1019,7 +1019,7 @@ export function AdminAnnouncements() {
               <Input value={form.title} onChange={updateField("title")} placeholder="New Digital Store packages live" maxLength={80} />
             </Field>
             <Field label="Message" required hint={`${form.message.length} of 240 characters`}>
-              <Textarea rows={3} value={form.message} onChange={updateField("message")} maxLength={240} placeholder="Instant Canva Pro, streaming, and faster TxtConnect routes are now active." />
+              <Textarea rows={3} value={form.message} onChange={updateField("message")} maxLength={240} placeholder="Instant Canva Pro, streaming, and faster direct SMS routes are now active." />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Type">

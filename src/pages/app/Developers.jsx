@@ -94,8 +94,8 @@ export function Developers() {
                 {[
                   ["Reseller v2 API (SMM, SMS Numbers, Email)", "Operational"],
                   ["Wallet & Auto-Refund Engine", "Operational"],
-                  ["Supabase Auth & API Key Verification", "Operational"],
-                  ["TxtConnect Outbound SMS Gateway", "Operational"],
+                  ["Authentication & API Key Verification", "Operational"],
+                  ["NexBridge Outbound SMS Gateway", "Operational"],
                 ].map(([n, s]) => (
                   <div key={n} className="flex items-center justify-between px-4 py-2.5">
                     <span className="text-sm font-medium text-navy-900">{n}</span>

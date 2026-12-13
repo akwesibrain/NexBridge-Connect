@@ -226,7 +226,7 @@ export default function Dashboard() {
           to: "/app/bulk-sms",
           icon: Layers,
           title: "Bulk SMS Campaigns",
-          desc: "Upload CSV/TXT lists and launch multi-recipient TxtConnect broadcasts.",
+          desc: "Upload CSV/TXT lists and launch multi-recipient SMS broadcasts.",
           stat: `${fmtInt(outboundSms.length)} sent`,
           cta: "New campaign",
         },
@@ -353,7 +353,7 @@ export default function Dashboard() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
             <span className="inline-flex items-center gap-2 font-medium">
               <Sparkles size={15} className="text-amber-600" />
-              Wallet balance is <strong className="font-mono">{fmtGhs(cash)}</strong> — top up to unlock instant SMS numbers, live TxtConnect SMS, and Digital Store apps.
+              Wallet balance is <strong className="font-mono">{fmtGhs(cash)}</strong> — top up to unlock instant SMS numbers, outbound SMS, and Digital Store apps.
             </span>
             <div className="flex items-center gap-2">
               <Button as={Link} to="/app/store" size="sm" variant="ghost">Browse Digital Store</Button>
@@ -462,7 +462,7 @@ export default function Dashboard() {
       {dashboardWidgets.quickBuy !== false && (
         isOrgMode ? (
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Outbound SMS sent" value={fmtInt(outboundSms.length)} icon={Send} tone="brand" hint="Via TxtConnect gateway" />
+            <StatCard label="Outbound SMS sent" value={fmtInt(outboundSms.length)} icon={Send} tone="brand" hint="Via NexBridge SMS gateway" />
             <StatCard label="Delivery rate" value={outboundDeliveryRate} icon={CheckCircle2} tone="green" hint={`${fmtInt(deliveredOutbound)} delivered`} />
             <StatCard label="7-day spend" value={fmtGhs(spend7d)} icon={Wallet} tone="amber" hint="Across all services" />
             <StatCard label="Active API keys" value={fmtInt(apiKeyCount)} icon={Code2} tone="navy" hint="Reseller v2 & integrations" />
@@ -530,7 +530,7 @@ export default function Dashboard() {
                     [
                       { badge: "Store", tone: "navy", title: "Prime Video & Canva Pro", sub: "Digital subscriptions from GH₵12+", to: "/app/store" },
                       { badge: "SMS", tone: "amber", title: "WhatsApp & Telegram OTPs", sub: "181 apps · Auto-retry enabled", to: "/app/verify/sms" },
-                      { badge: "TxtConnect", tone: "green", title: "Send Live Ghana SMS", sub: "Branded Sender ID · GH₵0.04/seg", to: "/app/quick-sms" },
+                      { badge: "Quick SMS", tone: "green", title: "Send Live Ghana SMS", sub: "Branded Sender ID · GH₵0.04/seg", to: "/app/quick-sms" },
                       { badge: "Rewards", tone: "blue", title: "Invite on WhatsApp", sub: "Share your personal NexBridge code", to: "/app/rewards" },
                     ].map((s) => (
                       <Link
@@ -613,7 +613,7 @@ export default function Dashboard() {
           <Card className="lg:col-span-2">
             <CardHeader
               title="Recent outbound SMS"
-              subtitle="Live TxtConnect dispatches across your organization"
+              subtitle="Live outbound SMS dispatches across your organization"
               action={
                 <div className="flex gap-1.5">
                   <Button as={Link} to="/app/bulk-sms" size="sm" variant="ghost">Bulk SMS</Button>
@@ -628,7 +628,7 @@ export default function Dashboard() {
                 </span>
                 <p className="mt-3 text-sm font-semibold text-navy-900">No outbound SMS sent yet</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-navy-600">
-                  Launch a Bulk SMS broadcast or send a Quick SMS via TxtConnect — live delivery status will appear here.
+                  Launch a Bulk SMS broadcast or send a Quick SMS — live delivery status will appear here.
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <Button as={Link} to="/app/bulk-sms" size="sm" icon={Layers}>Launch Bulk SMS</Button>

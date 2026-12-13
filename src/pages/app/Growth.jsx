@@ -1149,7 +1149,7 @@ export function Refills() {
         <Card className="p-4">
           <p className="text-xs font-medium text-navy-500">Live refill-protected services</p>
           <p className="mt-1 font-display text-2xl font-bold text-emerald-700">{services === null ? "…" : fmtInt(refillServices.length)}</p>
-          <p className="mt-0.5 text-[11px] text-navy-500">Verified active from smmlockedin.com</p>
+          <p className="mt-0.5 text-[11px] text-navy-500">Verified active in live catalog</p>
         </Card>
       </div>
 
