@@ -1,6 +1,16 @@
+let usdDisplay = { enabled: false, rate: 15.5 };
+export function setUsdDisplay(enabled, rate = 15.5) {
+  usdDisplay = { enabled: Boolean(enabled), rate: Number(rate) > 0 ? Number(rate) : 15.5 };
+}
+
 export const fmtInt = (n) => new Intl.NumberFormat("en-US").format(Math.round(Number(n) || 0));
-export const fmtGhs = (n) =>
-  new Intl.NumberFormat("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 }).format(Number(n) || 0);
+export const fmtGhs = (n) => {
+  const num = Number(n) || 0;
+  const ghs = new Intl.NumberFormat("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 }).format(num);
+  if (!usdDisplay.enabled) return ghs;
+  const usd = (num / usdDisplay.rate).toFixed(2);
+  return `${ghs} (~$${usd})`;
+};
 export const fmtPct = (n, d = 1) => `${(Number(n) || 0).toFixed(d)}%`;
 export const fmtDate = (d) =>
   new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });

@@ -36,42 +36,97 @@ function generateSecretKey() {
 const DEMO_NOTE = null;
 
 export function Developers() {
+  const toast = useToast();
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [stats, setStats] = useState({ activeKeys: 0, totalKeys: 0, totalOrders: 0, recentKeys: [] });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id) {
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    Promise.all([
+      supabase.from("api_keys").select("id, name, masked, status, last_used_at, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
+      supabase.from("smm_orders").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+      supabase.from("sms_orders").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+      supabase.from("email_orders").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+    ]).then(([kRes, smmRes, smsRes, emailRes]) => {
+      if (!alive) return;
+      const list = kRes.data || [];
+      setStats({
+        activeKeys: list.filter((k) => k.status !== "revoked").length,
+        totalKeys: list.length,
+        totalOrders: (smmRes.count || 0) + (smsRes.count || 0) + (emailRes.count || 0),
+        recentKeys: list.slice(0, 5),
+      });
+      setLoading(false);
+    });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  const copyEndpoint = () => {
+    navigator.clipboard?.writeText(LIVE_V2_URL);
+    toast.success("v2 API endpoint copied");
+  };
+
   return (
     <>
-      <PageHeader title="API Overview" subtitle="Everything you need to integrate Nexbridge Connect."
-        actions={<Button as={Link} to="/app/api-docs" icon={BookOpen}>Read docs</Button>} />
-      {DEMO_NOTE}
+      <PageHeader title="API Overview" subtitle="Everything you need to integrate NexBridge Connect."
+        actions={<><Button as={Link} to="/app/api-keys" variant="outline" icon={KeyRound}>Manage keys</Button><Button as={Link} to="/app/api-docs" icon={BookOpen}>Read docs</Button></>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Requests (24h)" value="0" icon={Activity} tone="brand" />
-        <StatCard label="Successful" value="—" icon={CheckCircle2} tone="green" />
-        <StatCard label="Failed" value="0" icon={XCircle} tone="red" />
-        <StatCard label="Avg. latency" value="—" icon={Zap} tone="amber" />
+        <StatCard label="Active API keys" value={loading ? "…" : fmtInt(stats.activeKeys)} icon={KeyRound} tone="brand" />
+        <StatCard label="Total keys issued" value={loading ? "…" : fmtInt(stats.totalKeys)} icon={CheckCircle2} tone="green" />
+        <StatCard label="Total orders" value={loading ? "…" : fmtInt(stats.totalOrders)} icon={Activity} tone="navy" />
+        <StatCard label="API version" value="v2 · JSON" icon={Zap} tone="amber" />
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card>
-            <CardHeader title="API status" subtitle="Live platform status" action={<Badge tone="green">Operational</Badge>} />
-            <div className="divide-y divide-[#f6f1ea]">
-              {[["SMS API", "Operational"], ["Delivery webhooks", "Operational"], ["Dashboard API", "Operational"], ["Reporting", "Degraded"]].map(([n, s]) => (
-                <div key={n} className="flex items-center justify-between px-5 py-3">
-                  <span className="text-sm font-medium text-navy-900">{n}</span>
-                  <Badge status={s === "Operational" ? "active" : "pending"}>{s}</Badge>
-                </div>
-              ))}
-            </div>
+            <CardHeader title="Live v2 endpoint" subtitle="POST form-encoded or JSON with your nxb_live_ API key" action={<Badge tone="green">Operational</Badge>} />
+            <CardBody className="space-y-4">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted px-3.5 py-2.5">
+                <code className="truncate font-mono text-xs text-navy-900">{LIVE_V2_URL}</code>
+                <Button size="sm" variant="outline" icon={Copy} onClick={copyEndpoint}>Copy</Button>
+              </div>
+              <div className="divide-y divide-[#f6f1ea] rounded-xl border border-line">
+                {[
+                  ["Reseller v2 API (SMM, SMS Numbers, Email)", "Operational"],
+                  ["Wallet & Auto-Refund Engine", "Operational"],
+                  ["Supabase Auth & API Key Verification", "Operational"],
+                  ["TxtConnect Outbound SMS Gateway", "Operational"],
+                ].map(([n, s]) => (
+                  <div key={n} className="flex items-center justify-between px-4 py-2.5">
+                    <span className="text-sm font-medium text-navy-900">{n}</span>
+                    <Badge status="active">{s}</Badge>
+                  </div>
+                ))}
+              </div>
+            </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Recent API activity" action={<Button as={Link} to="/app/api-logs" size="sm" variant="ghost">View logs</Button>} />
-            <div className="divide-y divide-[#f6f1ea]">
-              {API_LOGS.slice(0, 5).map((l) => (
-                <div key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                  <Badge tone={l.method === "GET" ? "navy" : "blue"}>{l.method}</Badge>
-                  <span className="flex-1 font-mono text-xs text-navy-800">{l.endpoint}</span>
-                  <Badge tone={l.status < 300 ? "green" : "red"}>{l.status}</Badge>
-                  <span className="w-16 text-right text-xs text-navy-500">{l.ms}ms</span>
-                </div>
-              ))}
-            </div>
+            <CardHeader title="Your API keys" action={<Button as={Link} to="/app/api-keys" size="sm" variant="ghost">Manage all</Button>} />
+            {stats.recentKeys.length === 0 ? (
+              <CardBody className="py-8 text-center text-sm text-navy-500">
+                No API keys generated yet. Create a live <code className="font-mono text-xs">nxb_live_</code> key to start automating orders.
+              </CardBody>
+            ) : (
+              <div className="divide-y divide-[#f6f1ea]">
+                {stats.recentKeys.map((k) => (
+                  <div key={k.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-navy-900">{k.name || "API Key"}</p>
+                      <p className="font-mono text-xs text-navy-500">{k.masked}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-navy-500">{k.last_used_at ? `Used ${relTime(k.last_used_at)}` : "Never used"}</span>
+                      <Badge tone={k.status === "revoked" ? "red" : "green"}>{k.status === "revoked" ? "Revoked" : "Active"}</Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
         <div className="space-y-4">

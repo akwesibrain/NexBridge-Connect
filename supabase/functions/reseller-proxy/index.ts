@@ -47,6 +47,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         admin,
         userId: auth.userId,
         isAdmin: auth.role === "admin",
+        suspended: auth.suspended,
         mode: "proxy",
         settings,
       },

@@ -4,6 +4,7 @@ import AdminLayout from "../layouts/AdminLayout";
 
 import { Landing, PublicPricing, NotFound } from "../pages/public/Public";
 import { Login, Register } from "../pages/auth/Auth";
+import VerifyPhone from "../pages/auth/VerifyPhone";
 import Dashboard from "../pages/app/Dashboard";
 import { MessagingOverview, QuickSms, BulkSms, Campaigns, Scheduled, Templates } from "../pages/app/Messaging";
 import { Contacts, Groups, ImportContacts, ExportContacts } from "../pages/app/Contacts";
@@ -11,10 +12,13 @@ import { Senders } from "../pages/app/Senders";
 import { Reports, MessageHistory, CampaignAnalytics } from "../pages/app/Analytics";
 import { Wallet, BuyCredits, Transactions, Pricing } from "../pages/app/Finance";
 import { Developers, ApiKeys, ApiDocs, ApiLogs, Webhooks } from "../pages/app/Developers";
-import { Profile, Organization, Team, Notifications, Security } from "../pages/app/Account";
+import { Profile, Organization, Team, Notifications, Security, Appearance } from "../pages/app/Account";
 import { NewOrder, Orders, Refills } from "../pages/app/Growth";
 import { SmsNumbers, EmailCodes } from "../pages/app/Verify";
+import DigitalStore from "../pages/app/DigitalStore";
+import Rewards from "../pages/app/Rewards";
 import { AdminProvider, AdminResellerServices, AdminResellerOrders } from "../pages/admin/Provider";
+import AdminRecommendations from "../pages/admin/Recommendations";
 import {
   AdminOverview, AdminCustomers, AdminCustomerDetails, AdminPricing, AdminCredits,
   AdminSenders, AdminCampaigns, AdminTransactions, AdminApi, AdminConfig, AdminUsers, AdminAudit,
@@ -27,7 +31,12 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/pricing" element={<PublicPricing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/login/personal" element={<Login defaultPortal="personal" />} />
+      <Route path="/login/organization" element={<Login defaultPortal="organization" />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/register/personal" element={<Register defaultPortal="personal" />} />
+      <Route path="/register/organization" element={<Register defaultPortal="organization" />} />
+      <Route path="/verify-phone" element={<VerifyPhone />} />
 
       {/* Customer app */}
       <Route path="/app" element={<CustomerLayout />}>
@@ -41,6 +50,8 @@ export default function App() {
         <Route path="growth" element={<NewOrder />} />
         <Route path="growth/orders" element={<Orders />} />
         <Route path="growth/refills" element={<Refills />} />
+        <Route path="store" element={<DigitalStore />} />
+        <Route path="rewards" element={<Rewards />} />
         <Route path="verify/sms" element={<SmsNumbers />} />
         <Route path="verify/email" element={<EmailCodes />} />
         <Route path="contacts" element={<Contacts />} />
@@ -65,11 +76,13 @@ export default function App() {
         <Route path="team" element={<Team />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="security" element={<Security />} />
+        <Route path="appearance" element={<Appearance />} />
       </Route>
 
       {/* Admin console */}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminOverview />} />
+        <Route path="recommendations" element={<AdminRecommendations />} />
         <Route path="customers" element={<AdminCustomers />} />
         <Route path="customers/:id" element={<AdminCustomerDetails />} />
         <Route path="pricing" element={<AdminPricing />} />

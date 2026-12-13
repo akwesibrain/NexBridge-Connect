@@ -10,7 +10,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <title>Nexbridge Connect</title>
-    <script>window.__BOOT_T = Date.now();</script>
+    <script>
+      window.__BOOT_T = Date.now();
+      (function () {
+        try {
+          var p = JSON.parse(localStorage.getItem("nxb.preferences.v1") || "{}");
+          var r = document.documentElement;
+          var dark = p.theme === "dark" || (p.theme === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) { r.classList.add("dark"); r.style.colorScheme = "dark"; }
+          if (p.accent) r.dataset.accent = p.accent;
+          if (p.density) r.dataset.density = p.density;
+          if (p.radius) r.dataset.radius = p.radius;
+          if (p.fontScale) r.dataset.fontScale = p.fontScale;
+          if (p.reducedMotion) r.dataset.reducedMotion = "true";
+          if (p.highContrast) r.dataset.highContrast = "true";
+        } catch (e) {}
+      })();
+    </script>
     <style>
       #boot {
         position: fixed; inset: 0; z-index: 9999;

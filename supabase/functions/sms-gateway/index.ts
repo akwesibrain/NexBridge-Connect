@@ -106,7 +106,29 @@ Deno.serve(async (req: Request) => {
 
     // ── Send Single or Multi-recipient SMS (POST /send) ───────────────────
     if (action === "send") {
-      const from = String(payload.from || "").trim();
+      // Load live pricing + system governance config
+      const { data: cfg } = await admin
+        .from("reseller_settings")
+        .select("sms_rate_ghs, system_config")
+        .eq("id", 1)
+        .maybeSingle();
+
+      // deno-lint-ignore no-explicit-any
+      const sys: Record<string, any> = (cfg?.system_config && typeof cfg.system_config === "object") ? cfg.system_config : {};
+      const modules = sys.modules || {};
+      const smsPolicy = sys.sms_policy || {};
+
+      if (auth.role !== "admin") {
+        if (auth.suspended) {
+          return jsonResponse({ error: "Your account is suspended. Contact NexBridge support." }, 403);
+        }
+        if (sys.maintenance?.enabled === true) {
+          return jsonResponse({ error: sys.maintenance?.message || "Platform is under scheduled maintenance." }, 503);
+        }
+      }
+
+      const maxBulk = Math.min(500, Math.max(1, Number(smsPolicy.max_bulk_recipients ?? 100)));
+      const from = String(payload.from || smsPolicy.default_sender_id || "").trim();
       const sms = String(payload.sms || "").trim();
       const rawRecipients = Array.isArray(payload.recipients)
         ? payload.recipients
@@ -116,10 +138,25 @@ Deno.serve(async (req: Request) => {
       const recipients = rawRecipients
         .map((r: unknown) => String(r || "").replace(/\s+/g, "").trim())
         .filter(Boolean)
-        .slice(0, 100);
+        .slice(0, maxBulk);
+
+      if (auth.role !== "admin") {
+        if (recipients.length > 1 && modules.bulk_sms === false) {
+          return jsonResponse({ error: "Bulk SMS sending is temporarily paused by the administrator." });
+        }
+        if (recipients.length <= 1 && modules.quick_sms === false) {
+          return jsonResponse({ error: "Quick SMS sending is temporarily paused by the administrator." });
+        }
+      }
 
       if (!from || from.length < 2 || from.length > 11) {
         return jsonResponse({ error: "Sender ID must be 2–11 characters." });
+      }
+      const blockedList: string[] = Array.isArray(smsPolicy.blocked_senders)
+        ? smsPolicy.blocked_senders.map((x: unknown) => String(x || "").trim().toUpperCase()).filter(Boolean)
+        : [];
+      if (auth.role !== "admin" && blockedList.some((kw) => from.toUpperCase().includes(kw))) {
+        return jsonResponse({ error: `Sender ID "${from}" is restricted by platform policy.` });
       }
       if (!sms) return jsonResponse({ error: "Message content cannot be empty." });
       if (recipients.length === 0) return jsonResponse({ error: "At least one recipient number is required." });
@@ -133,12 +170,6 @@ Deno.serve(async (req: Request) => {
           : "regular";
       const isUnicode = unicodeStr === "unicode";
 
-      // Read per-segment GHS rate from reseller_settings
-      const { data: cfg } = await admin
-        .from("reseller_settings")
-        .select("sms_rate_ghs")
-        .eq("id", 1)
-        .maybeSingle();
       const ratePerSegment = Number(cfg?.sms_rate_ghs ?? 0.04);
       const costPerRecipient = Math.round(segments * ratePerSegment * 10000) / 10000;
       const totalCharge = Math.round(costPerRecipient * recipients.length * 100) / 100;
@@ -146,7 +177,7 @@ Deno.serve(async (req: Request) => {
       // Atomically debit total charge upfront if > 0
       if (totalCharge > 0) {
         const { error: debitErr } = await admin.rpc("wallet_debit", {
-          p_user_id: auth.user.id,
+          p_user_id: auth.userId,
           p_amount: totalCharge,
           p_memo: `SMS · ${from} (${recipients.length} recipient${recipients.length === 1 ? "" : "s"}, ${segments} seg)`,
           p_ref_type: "sms_send",
@@ -180,7 +211,7 @@ Deno.serve(async (req: Request) => {
         const { data: inserted } = await admin
           .from("sms_messages")
           .insert({
-            user_id: auth.user.id,
+            user_id: auth.userId,
             provider_message_id: messageId,
             recipient: to,
             sender_id: from,
@@ -208,7 +239,7 @@ Deno.serve(async (req: Request) => {
         const refundAmt = Math.round(costPerRecipient * failedCount * 100) / 100;
         if (refundAmt > 0) {
           await admin.rpc("wallet_credit", {
-            p_user_id: auth.user.id,
+            p_user_id: auth.userId,
             p_amount: refundAmt,
             p_memo: `Reversal · ${failedCount} failed SMS`,
             p_ref_type: "sms_send_reversal",
@@ -252,7 +283,7 @@ Deno.serve(async (req: Request) => {
           .from("sms_messages")
           .select("id, user_id, provider_message_id")
           .eq("provider_message_id", messageId);
-        if (auth.role !== "admin") query = query.eq("user_id", auth.user.id);
+        if (auth.role !== "admin") query = query.eq("user_id", auth.userId);
         const { data: row } = await query.maybeSingle();
         if (!row) {
           updates.push({ messageId, error: "Message not found" });

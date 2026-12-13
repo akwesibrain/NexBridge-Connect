@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle, KeyRound, Link2, PlugZap, RefreshCw, Save, ShieldCheck, Wallet, Percent,
   BellRing, Layers, ListChecks, MessageSquareText, Mail, DollarSign, TrendingUp, Receipt, Coins,
-  Search, Lock, CheckCircle2, XCircle,
+  Search, Lock, CheckCircle2, XCircle, Download,
 } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { isSupabaseConfigured } from "../../lib/supabase";
@@ -27,6 +27,8 @@ import {
   smm, sms, email, applyMarkup, setMarkup, setServiceEnabled, useResellerSettings, useHistory,
   saveProviderSettings, testProviderConnection,
 } from "../../services/provider";
+import { checkGatewayBalance } from "../../services/smsGateway";
+import { PageRecommendationBanner } from "./Recommendations";
 
 const MODE_BANNER = isSupabaseConfigured ? (
   <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -82,6 +84,8 @@ export function AdminProvider() {
   const [conn, setConn] = useState(null); // { ok, at, ms, msg }
   const [bal, setBal] = useState(null);
   const [balLoading, setBalLoading] = useState(true);
+  const [txtBal, setTxtBal] = useState(null);
+  const [txtLoading, setTxtLoading] = useState(true);
   const [markupDraft, setMarkupDraft] = useState(String(settings.global));
   const [dirty, setDirty] = useState(false);
 
@@ -109,7 +113,19 @@ export function AdminProvider() {
     setBal({ amount: Number(r.balance), currency: r.currency, at: new Date().toISOString() });
     if (!silent) toast.success("Upstream balance refreshed");
   }, [toast]);
-  useEffect(() => { refreshBalance(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const refreshTxtBalance = useCallback(async (silent) => {
+    setTxtLoading(true);
+    const r = await checkGatewayBalance();
+    setTxtLoading(false);
+    if (r?.error) {
+      if (!silent) toast.error(`TxtConnect: ${r.error}`);
+      setTxtBal({ error: r.error, at: new Date().toISOString() });
+      return;
+    }
+    setTxtBal({ sms: Number(r.sms ?? 0), ms: r.ms, at: new Date().toISOString() });
+    if (!silent) toast.success(`TxtConnect connected · ${fmtInt(r.sms ?? 0)} SMS units`);
+  }, [toast]);
+  useEffect(() => { refreshBalance(true); refreshTxtBalance(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveKey = async () => {
     const k = keyDraft.trim();
@@ -169,6 +185,7 @@ export function AdminProvider() {
     <>
       <PageHeader title="Provider settings" subtitle="Upstream connection, balance and markup for reseller services."
         actions={<Button icon={Save} loading={savingAll} onClick={saveAll}>{dirty || String(settings.global) !== markupDraft ? "Save changes" : "Save"}</Button>} />
+      <PageRecommendationBanner categories={["liquidity", "pricing"]} />
       {MODE_BANNER}
 
       <div className="mb-5 flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800">
@@ -321,6 +338,52 @@ export function AdminProvider() {
             <p className="text-xs text-navy-600">Shown as a banner here; the backend will also email the billing admins.</p>
           </CardBody>
         </Card>
+
+        {/* TxtConnect Outbound SMS Gateway */}
+        <Card className="lg:col-span-3">
+          <CardHeader
+            title="TxtConnect SMS Gateway"
+            subtitle="api.txtconnect.net · Outbound Quick SMS & Bulk SMS · TXTCONNECT_API_KEY stored server-side"
+            action={
+              <div className="flex items-center gap-2">
+                <Badge tone={txtBal && !txtBal.error ? "green" : "amber"}>
+                  {txtLoading ? "Checking…" : txtBal && !txtBal.error ? "Connected" : "Check secret"}
+                </Badge>
+                <Button size="sm" variant="ghost" icon={RefreshCw} loading={txtLoading} onClick={() => refreshTxtBalance(false)}>
+                  Refresh units
+                </Button>
+              </div>
+            }
+          />
+          <CardBody className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                <MessageSquareText size={20} />
+              </span>
+              <div>
+                <p className="text-xs font-medium text-navy-500">Available TxtConnect SMS units</p>
+                {txtLoading && !txtBal ? (
+                  <Skeleton className="mt-1 h-7 w-28" />
+                ) : txtBal?.error ? (
+                  <p className="text-sm font-medium text-red-700">{txtBal.error}</p>
+                ) : (
+                  <p className="font-mono text-2xl font-bold tracking-tight text-navy-900">
+                    {fmtInt(txtBal?.sms ?? 0)} <span className="text-sm font-normal text-navy-500">SMS units</span>
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-navy-600">
+              <span className="rounded-lg border border-line bg-surface-muted px-3 py-1.5 font-mono">
+                Edge Function: sms-gateway
+              </span>
+              <span className="rounded-lg border border-line bg-surface-muted px-3 py-1.5 font-mono">
+                Secret: TXTCONNECT_API_KEY (****IFXT)
+              </span>
+              <Button as={Link} to="/admin/pricing" size="sm" variant="outline">Configure SMS rate</Button>
+            </div>
+          </CardBody>
+        </Card>
       </div>
     </>
   );
@@ -369,6 +432,11 @@ function SmmServicesTab() {
   useEffect(() => { sync(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const disabled = settings.disabled || [];
+  const categories = useMemo(() => {
+    const liveCats = [...new Set(services.map((s) => s.category).filter(Boolean))].sort();
+    return liveCats.length > 0 ? liveCats : SMM_CATEGORIES;
+  }, [services]);
+
   const rows = useMemo(() => services
     .filter((s) => cat === "all" || s.category === cat)
     .filter((s) => state === "all" || (state === "on") === !disabled.includes(s.service))
@@ -401,11 +469,11 @@ function SmmServicesTab() {
         <CardHeader title="Category markup" subtitle={`Leave blank to use the global ${settings.global}%. Changes apply to customer prices immediately.`}
           action={<Button as={Link} to="/admin/provider" size="sm" variant="ghost">Global markup</Button>} />
         <CardBody className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SMM_CATEGORIES.map((c) => {
+          {categories.map((c) => {
             const o = settings.overrides?.[c];
             return (
               <div key={c} className="flex items-center justify-between gap-3 rounded-lg border border-[#f3ece3] px-3 py-2">
-                <div className="min-w-0"><p className="truncate text-sm font-medium text-navy-900">{c}</p><p className="text-[11px] text-navy-500">{o != null ? "Override" : "Global"} · {pctFor(settings, c)}%</p></div>
+                <div className="min-w-0"><p className="truncate text-sm font-medium text-navy-900" title={c}>{c}</p><p className="text-[11px] text-navy-500">{o != null ? "Override" : "Global"} · {pctFor(settings, c)}%</p></div>
                 <MarkupInput className="w-24" value={o} placeholder={String(settings.global)} label={`${c} markup`}
                   onCommit={(v) => { setMarkup(v, c); toast.success(v == null ? `${c} now uses global markup` : `${c} markup set to ${v}%`); }} />
               </div>
@@ -418,9 +486,9 @@ function SmmServicesTab() {
         searchKeys={["name", "category", "type", "service"]} emptyIcon={Layers} emptyTitle="No services match"
         toolbar={(
           <div className="flex flex-wrap items-center gap-2">
-            <Select className="h-9 w-40 text-xs" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-              <option value="all">All categories</option>
-              {SMM_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            <Select className="h-9 w-44 text-xs" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
+              <option value="all">All categories ({categories.length})</option>
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
             </Select>
             <Select className="h-9 w-32 text-xs" value={state} onChange={(e) => setState(e.target.value)} aria-label="Enabled state">
               <option value="all">All states</option><option value="on">Enabled</option><option value="off">Disabled</option>
@@ -464,12 +532,17 @@ function SmsPricesTab() {
     return () => { live = false; };
   }, [svc]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const data = rows.map((r) => { const sell = sell2(r.cost, pct); return { ...r, sell, profit: Math.round((sell - r.cost) * 100) / 100 }; });
+  const data = rows.map((r) => {
+    const sell = sell2(r.cost, pct);
+    const stockNum = r.stock ?? r.count;
+    const inStock = r.in_stock !== undefined ? Boolean(r.in_stock) : Number(stockNum || 0) > 0;
+    return { ...r, sell, profit: Math.round((sell - r.cost) * 100) / 100, stockNum, inStock };
+  });
   const columns = [
     { key: "name", header: "Country", render: (r) => <div className="flex items-center gap-2"><span className="font-mono text-[11px] uppercase text-navy-500">{r.country}</span><span className="font-medium text-navy-900">{r.name}</span>{r.best && <Badge tone="green">Best</Badge>}</div> },
-    { key: "count", header: "Stock", align: "right", render: (r) => r.count ? fmtInt(r.count) : <Badge tone="red">Out</Badge> },
-    { key: "success_rate", header: "Success", align: "right", render: (r) => `${r.success_rate}%` },
-    { key: "score", header: "Score", align: "right", render: (r) => <span className="font-mono text-xs">{r.score}</span> },
+    { key: "inStock", header: "Stock", align: "right", render: (r) => r.inStock ? (r.stockNum != null ? fmtInt(r.stockNum) : <Badge tone="green">In stock</Badge>) : <Badge tone="red">Out</Badge> },
+    { key: "success_rate", header: "Success", align: "right", render: (r) => r.success_rate != null ? `${r.success_rate}%` : "—" },
+    { key: "score", header: "Score", align: "right", render: (r) => <span className="font-mono text-xs">{r.score ?? "—"}</span> },
     { key: "cost", header: "Cost", align: "right", render: (r) => <span className="font-mono text-xs">{fmtGhs(r.cost)}</span> },
     { key: "sell", header: "Sell", align: "right", render: (r) => <span className="font-mono text-xs font-semibold text-brand-700">{fmtGhs(r.sell)}</span> },
     { key: "profit", header: "Profit", align: "right", render: (r) => <span className="font-mono text-xs text-emerald-700">{fmtGhs(r.profit)}</span> },
@@ -481,14 +554,18 @@ function SmsPricesTab() {
         <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-end">
           <Field label="Service" className="sm:w-72">
             <Select value={svc} onChange={(e) => setSvc(e.target.value)} disabled={!services.length}>
-              {services.map((s) => <option key={s.service} value={s.service}>{s.name} · from {fmtGhs(s.price_from)}</option>)}
+              {services.map((s) => (
+                <option key={s.service} value={s.service}>
+                  {s.name}{s.price_from != null ? ` · from ${fmtGhs(s.price_from)}` : ` (${s.service})`}
+                </option>
+              ))}
             </Select>
           </Field>
           <Field label="SMS markup override" className="sm:w-48" hint={`Effective ${pct}%`}>
             <MarkupInput value={settings.overrides?.sms} placeholder={String(settings.global)} label="SMS markup"
               onCommit={(v) => { setMarkup(v, "sms"); toast.success(v == null ? "SMS uses global markup" : `SMS markup set to ${v}%`); }} />
           </Field>
-          {cur && <p className="text-xs text-navy-600 sm:ml-auto">{fmtInt(cur.count)} numbers in stock across all countries</p>}
+          {cur && cur.count != null && <p className="text-xs text-navy-600 sm:ml-auto">{fmtInt(cur.count)} numbers in stock across all countries</p>}
         </CardBody>
       </Card>
       <DataTable columns={columns} rows={data} loading={loading} pageSize={15} dense searchKeys={["name", "country"]} emptyIcon={MessageSquareText} />
@@ -516,10 +593,15 @@ function EmailPricesTab() {
   };
   useEffect(() => { load("discord.com"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const data = rows.map((r) => { const sell = sell2(r.cost, pct); return { ...r, sell, profit: Math.round((sell - r.cost) * 100) / 100 }; });
+  const data = rows.map((r) => {
+    const sell = sell2(r.cost, pct);
+    const stockNum = r.stock ?? r.count;
+    const inStock = r.in_stock !== undefined ? Boolean(r.in_stock) : Number(stockNum || 0) > 0;
+    return { ...r, sell, profit: Math.round((sell - r.cost) * 100) / 100, stockNum, inStock };
+  });
   const columns = [
     { key: "domain", header: "Domain", render: (r) => <span className="font-mono text-sm text-navy-900">@{r.domain}</span> },
-    { key: "count", header: "Stock", align: "right", render: (r) => r.count ? fmtInt(r.count) : <Badge tone="red">Out</Badge> },
+    { key: "inStock", header: "Stock", align: "right", render: (r) => r.inStock ? (r.stockNum != null ? fmtInt(r.stockNum) : <Badge tone="green">In stock</Badge>) : <Badge tone="red">Out</Badge> },
     { key: "cost", header: "Cost", align: "right", render: (r) => <span className="font-mono text-xs">{fmtGhs(r.cost)}</span> },
     { key: "sell", header: "Sell", align: "right", render: (r) => <span className="font-mono text-xs font-semibold text-brand-700">{fmtGhs(r.sell)}</span> },
     { key: "profit", header: "Profit", align: "right", render: (r) => <span className="font-mono text-xs text-emerald-700">{fmtGhs(r.profit)}</span> },
@@ -552,6 +634,7 @@ export function AdminResellerServices() {
   return (
     <>
       <PageHeader title="Services & pricing" subtitle="Provider catalog, sell prices and markup overrides." />
+      <PageRecommendationBanner categories={["pricing"]} />
       {MODE_BANNER}
       <Tabs className="mb-5" value={tab} onChange={setTab}
         tabs={[{ id: "smm", label: "SMM services" }, { id: "sms", label: "SMS numbers" }, { id: "email", label: "Email codes" }]} />
@@ -628,9 +711,27 @@ export function AdminResellerOrders() {
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
   ];
 
+  const exportOrdersCsv = () => {
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = ["Date", "Customer", "Product", "Ref", "Item", "Detail", "Cost GHS", "Sell GHS", "Profit GHS", "Status"];
+    const lines = [
+      headers.map(esc).join(","),
+      ...rows.map((r) => [r.created_at, r.org, r.product, r.ref, r.item, r.detail, r.cost, r.sell, r.profit, r.status].map(esc).join(",")),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nexbridge-reseller-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <>
-      <PageHeader title="Reseller orders" subtitle="SMM orders, SMS numbers and email inboxes bought by customers." />
+      <PageHeader title="Reseller orders" subtitle="SMM orders, SMS numbers and email inboxes bought by customers."
+        actions={rows.length > 0 ? <Button variant="outline" size="sm" icon={Download} onClick={exportOrdersCsv}>Export CSV</Button> : null} />
+      <PageRecommendationBanner categories={["operations"]} />
       {MODE_BANNER}
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Revenue" value={fmtGhs(revenue)} icon={DollarSign} tone="brand" hint="net of refunds" />

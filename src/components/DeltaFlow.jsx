@@ -15,8 +15,16 @@ const channelPath = (mouthY) =>
 // Busier routes carry more pulses so the motion itself reflects volume.
 const pulseCountForShare = (share) => (share >= 40 ? 3 : share >= 15 ? 2 : 1);
 
+const DEFAULT_ROUTES = [
+  { id: "smm", name: "SMM Growth", share: 42, subtitle: "Active route" },
+  { id: "sms", name: "SMS Numbers", share: 28, subtitle: "Auto-retry" },
+  { id: "email", name: "Email Codes", share: 18, subtitle: "Live inboxes" },
+  { id: "gateway", name: "SMS Gateway", share: 12, subtitle: "TxtConnect" },
+];
+
 export default function DeltaFlow({ className, labels = true, idPrefix = "df" }) {
-  const channels = NETWORK_SPLIT.map((network, index) => ({
+  const source = NETWORK_SPLIT.length ? NETWORK_SPLIT : DEFAULT_ROUTES;
+  const channels = source.map((network, index) => ({
     ...network,
     mouthY: MOUTH_Y_POSITIONS[index],
     path: channelPath(MOUTH_Y_POSITIONS[index]),
@@ -29,12 +37,12 @@ export default function DeltaFlow({ className, labels = true, idPrefix = "df" })
       <defs>
         {channels.map((channel) => <path key={channel.id} id={channel.pathId} d={channel.path} />)}
         <linearGradient id={`${idPrefix}-stream`} x1={SOURCE_X} x2={MOUTH_X} y1="0" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#e9a52c" stopOpacity=".9" />
-          <stop offset="1" stopColor="#e9a52c" stopOpacity=".12" />
+          <stop offset="0" stopColor="var(--nb-hero-signal, #e9a52c)" stopOpacity=".9" />
+          <stop offset="1" stopColor="var(--nb-hero-signal, #e9a52c)" stopOpacity=".14" />
         </linearGradient>
         <radialGradient id={`${idPrefix}-halo`}>
-          <stop offset="0" stopColor="#e9a52c" stopOpacity=".45" />
-          <stop offset="1" stopColor="#e9a52c" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--nb-hero-signal, #e9a52c)" stopOpacity=".45" />
+          <stop offset="1" stopColor="var(--nb-hero-signal, #e9a52c)" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -52,8 +60,8 @@ export default function DeltaFlow({ className, labels = true, idPrefix = "df" })
 
       {/* source */}
       <circle cx={SOURCE_X} cy={SOURCE_Y} r="34" fill={`url(#${idPrefix}-halo)`} />
-      <circle cx={SOURCE_X} cy={SOURCE_Y} r="15" fill="none" stroke="#e9a52c" strokeOpacity=".35" />
-      <circle cx={SOURCE_X} cy={SOURCE_Y} r="7" fill="#e9a52c" />
+      <circle cx={SOURCE_X} cy={SOURCE_Y} r="15" fill="none" stroke="var(--nb-hero-signal, #e9a52c)" strokeOpacity=".35" />
+      <circle cx={SOURCE_X} cy={SOURCE_Y} r="7" fill="var(--nb-hero-signal, #e9a52c)" />
 
       {/* network mouths */}
       {channels.map((channel) => (
@@ -66,7 +74,7 @@ export default function DeltaFlow({ className, labels = true, idPrefix = "df" })
                 {channel.name}
               </text>
               <text x={MOUTH_X + 22} y={channel.mouthY + 16} fontFamily="Geist Mono, monospace" fontSize="11.5" fill="#ffffff" fillOpacity=".55">
-                {channel.share}% of traffic
+                {channel.subtitle || `${channel.share}% of traffic`}
               </text>
             </>
           )}
@@ -79,7 +87,7 @@ export default function DeltaFlow({ className, labels = true, idPrefix = "df" })
           const durationSeconds = 2.4 + channelIndex * 0.3;
           const beginSeconds = channelIndex * 0.35 + (pulseIndex * durationSeconds) / pulseCountForShare(channel.share);
           return (
-            <circle key={`pulse-${channel.id}-${pulseIndex}`} className="nb-pulse" r="3.2" fill="#f5d488" opacity="0">
+            <circle key={`pulse-${channel.id}-${pulseIndex}`} className="nb-pulse" r="3.2" fill="var(--nb-hero-pulse, #f5d488)" opacity="0">
               <animateMotion dur={`${durationSeconds}s`} begin={`${beginSeconds}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1">
                 <mpath href={`#${channel.pathId}`} />
               </animateMotion>

@@ -25,3 +25,6 @@ verify_jwt = false
 
 [functions.sms-gateway]
 verify_jwt = true
+
+[functions.phone-otp]
+verify_jwt = true

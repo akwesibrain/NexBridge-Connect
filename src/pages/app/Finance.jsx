@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Wallet as WalletIcon, CreditCard, Receipt, Tag, TrendingUp, TrendingDown, Check,
@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import Tabs from "../../components/ui/Tabs";
 import { useWallet, getLastWalletError } from "../../lib/wallet.jsx";
-import { isSupabaseConfigured } from "../../lib/supabase";
+import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import PageHeader from "../../components/ui/PageHeader";
 import StatCard from "../../components/ui/StatCard";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
@@ -394,23 +394,145 @@ export function Transactions() {
   );
 }
 
+const LIVE_SMS_TIERS = [
+  {
+    name: "Pay-as-you-go",
+    units: 1000,
+    discount: 0,
+    popular: false,
+    features: ["Instant TxtConnect Ghana delivery", "Custom Sender ID (up to 11 chars)", "Pay directly from GHS wallet", "Real-time delivery status"],
+  },
+  {
+    name: "Growth Volume",
+    units: 5000,
+    discount: 0.05,
+    popular: true,
+    features: ["5% effective volume savings", "Priority Ghana & international routing", "CSV Bulk SMS & Quick SMS", "Full API v2 & webhook access"],
+  },
+  {
+    name: "Business Volume",
+    units: 25000,
+    discount: 0.10,
+    popular: false,
+    features: ["10% effective volume savings", "Dedicated Sender ID support", "Contact groups & templates", "Delivery analytics & CSV export"],
+  },
+  {
+    name: "Enterprise",
+    units: 100000,
+    discount: 0.15,
+    popular: false,
+    features: ["15% effective volume savings", "Custom wholesale rate review", "Priority SLA & account support", "High-throughput API concurrency"],
+  },
+];
+
 export function Pricing() {
+  const { cash } = useWallet();
+  const [rate, setRate] = useState(0.04);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [calcCount, setCalcCount] = useState("250");
+  const [calcSegs, setCalcSegs] = useState("1");
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) { setLoading(false); return; }
+    let alive = true;
+    supabase.from("reseller_settings").select("sms_rate_ghs").eq("id", 1).maybeSingle().then(({ data }) => {
+      if (!alive) return;
+      if (data?.sms_rate_ghs != null) setRate(Number(data.sms_rate_ghs));
+      setLoading(false);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const recipientsNum = Math.max(0, Number(calcCount) || 0);
+  const segsNum = Math.max(1, Number(calcSegs) || 1);
+  const totalSegs = recipientsNum * segsNum;
+  const estCost = totalSegs * rate;
+  const affordableSms = rate > 0 ? Math.floor(cash / rate) : 0;
+
   return (
     <>
-      <PageHeader title="Pricing" subtitle="Credit packages available to your account." />
-      <div className="grid gap-5 lg:grid-cols-4">
-        {PACKAGES.map((p) => (
-          <Card key={p.name} className={`p-6 ${p.popular ? "border-brand-500 ring-1 ring-brand-500" : ""}`}>
-            {p.popular && <Badge tone="blue" className="mb-2">Most popular</Badge>}
-            <h3 className="text-lg font-bold text-navy-900">{p.name}</h3>
-            <p className="mt-2 text-3xl font-extrabold text-navy-900">{fmtGhs(p.price)}</p>
-            <p className="mt-1 text-sm text-navy-600">{fmtInt(p.units)} SMS &middot; {fmtGhs(p.perSms)}/SMS</p>
-            <ul className="mt-4 space-y-2">{p.features.map((f) => <li key={f} className="flex items-start gap-2 text-sm text-navy-700"><Check size={15} className="mt-0.5 shrink-0 text-emerald-600" /> {f}</li>)}</ul>
-            <Button as={Link} to="/app/buy-credits" className="mt-5 w-full" variant={p.popular ? "primary" : "outline"}>Buy {p.name}</Button>
-          </Card>
-        ))}
+      <PageHeader
+        title="SMS Pricing"
+        subtitle="Live pay-as-you-go TxtConnect SMS rates billed straight from your GHS wallet."
+        actions={<Button as={Link} to="/app/wallet" icon={WalletIcon}>Top up wallet ({fmtGhs(cash)})</Button>}
+      />
+
+      {/* Live Rate & Interactive Cost Calculator */}
+      <div className="mb-6 grid gap-5 lg:grid-cols-3">
+        <Card className="on-night nb-night border-white/10 text-white">
+          <CardBody className="flex h-full flex-col justify-between p-6">
+            <div>
+              <Badge tone="green">TxtConnect Live Rate</Badge>
+              <p className="mt-4 text-xs text-white/60">Current base rate per SMS segment</p>
+              <p className="mt-1 font-display text-4xl font-bold tracking-tight text-white tabular">
+                {loading ? "…" : fmtGhs(rate)}
+              </p>
+              <p className="mt-1.5 text-xs text-white/60">160 GSM chars or 70 Unicode chars per segment</p>
+            </div>
+            <div className="mt-5 border-t border-white/10 pt-4 text-xs text-white/75">
+              Your wallet ({fmtGhs(cash)}) can send up to{" "}
+              <strong className="font-mono text-white">{fmtInt(affordableSms)} SMS</strong> right now.
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader title="SMS cost calculator" subtitle="Estimate your exact GHS cost before sending" />
+          <CardBody className="grid gap-4 sm:grid-cols-3">
+            <Field label="Recipients">
+              <Input type="number" min="1" value={calcCount} onChange={(e) => setCalcCount(e.target.value)} className="font-mono" />
+            </Field>
+            <Field label="Segments per message">
+              <Select value={calcSegs} onChange={(e) => setCalcSegs(e.target.value)}>
+                <option value="1">1 segment (≤160 chars)</option>
+                <option value="2">2 segments (≤306 chars)</option>
+                <option value="3">3 segments (≤459 chars)</option>
+                <option value="4">4 segments (≤612 chars)</option>
+              </Select>
+            </Field>
+            <div className="flex flex-col justify-center rounded-xl border border-line bg-surface-muted/70 px-4 py-3">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-navy-500">Estimated total</span>
+              <span className="mt-0.5 font-mono text-2xl font-bold text-brand-700">{fmtGhs(estCost)}</span>
+              <span className="text-[11px] text-navy-500">{fmtInt(totalSegs)} total segments</span>
+            </div>
+          </CardBody>
+        </Card>
       </div>
-      <p className="mt-6 text-xs text-navy-600">Enterprise and custom volumes are available on request.</p>
+
+      {/* Volume Pricing Cards */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {LIVE_SMS_TIERS.map((p) => {
+          const eff = rate * (1 - p.discount);
+          const total = eff * p.units;
+          return (
+            <Card key={p.name} className={`flex flex-col justify-between p-6 ${p.popular ? "border-brand-500 ring-1 ring-brand-500" : ""}`}>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-navy-900">{p.name}</h3>
+                  {p.popular && <Badge tone="blue">Popular</Badge>}
+                </div>
+                <p className="mt-2 font-display text-3xl font-extrabold text-navy-900 tabular">{fmtGhs(total)}</p>
+                <p className="mt-1 font-mono text-xs text-navy-600">
+                  {fmtInt(p.units)} SMS · {fmtGhs(eff)}/SMS
+                </p>
+                <ul className="mt-4 space-y-2">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-xs text-navy-700">
+                      <Check size={14} className="mt-0.5 shrink-0 text-emerald-600" /> {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Button as={Link} to="/app/wallet" className="mt-5 w-full" variant={p.popular ? "primary" : "outline"}>
+                Top up {fmtGhs(total)}
+              </Button>
+            </Card>
+          );
+        })}
+      </div>
+      <p className="mt-6 text-xs text-navy-500">
+        All outbound SMS are billed per delivered/accepted segment via TxtConnect; failed recipients are automatically reversed to your GHS wallet.
+      </p>
     </>
   );
 }

@@ -39,6 +39,8 @@ export async function checkGatewayBalance() {
 
 export async function fetchSmsMessages(limit = 100) {
   if (!isSupabaseConfigured || !supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session?.user) return [];
   const { data, error } = await supabase
     .from("sms_messages")
     .select("*")

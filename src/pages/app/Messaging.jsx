@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Send, Trash2, Eye, Layers, Users2, CheckCircle2, Clock, FileText, Plus, Variable,
-  ChevronRight, ChevronLeft, CalendarClock, Megaphone, Save, Smartphone, Pencil, Copy,
+  ChevronRight, ChevronLeft, CalendarClock, Megaphone, Save, Smartphone, Pencil, Copy, Upload, AlertTriangle,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import StatCard from "../../components/ui/StatCard";
@@ -18,13 +18,43 @@ import { Field, Input, Textarea, Select } from "../../components/ui/Field";
 import Skeleton from "../../components/ui/Skeleton";
 import { useMockLoad } from "../../lib/useMockLoad";
 import { useToast } from "../../components/ui/Toast.jsx";
+import { useWallet } from "../../lib/wallet.jsx";
+import { useAuth } from "../../lib/auth.jsx";
+import { useSystemConfig } from "../../lib/systemConfig.jsx";
+import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { smsSegments, fmtInt, fmtGhs, fmtDate, fmtDateTime, relTime } from "../../lib/format";
 import { sendSms } from "../../services/smsGateway";
 import {
   SENDER_IDS, GROUPS, TEMPLATES, CAMPAIGNS, SCHEDULED, MESSAGES, COUNTRIES, ORG,
 } from "../../data/mock";
 
-const approvedSenders = SENDER_IDS.filter((s) => s.status === "approved");
+function useApprovedSenders(uid) {
+  const [list, setList] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(`nxb.${uid || "anon"}.senders.v1`) || "[]");
+      if (Array.isArray(raw) && raw.length > 0) return raw.filter((s) => s.status === "approved");
+    } catch { /* ignore */ }
+    return SENDER_IDS.filter((s) => s.status === "approved");
+  });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !uid) return;
+    let alive = true;
+    supabase
+      .from("sender_ids")
+      .select("id, name, status")
+      .eq("user_id", uid)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (!alive || !Array.isArray(data)) return;
+        setList(data);
+      });
+    return () => { alive = false; };
+  }, [uid]);
+
+  return list;
+}
 
 // ── Reusable message composer card ──────────────────────────────
 function Composer({ value, onChange, variables }) {
@@ -74,9 +104,12 @@ function PhonePreview({ sender, message }) {
 // ── Quick SMS ───────────────────────────────────────────────────
 export function QuickSms() {
   const toast = useToast();
+  const { user } = useAuth();
+  const { config } = useSystemConfig();
+  const savedSenders = useApprovedSenders(user?.id);
   const [dial, setDial] = useState("+233");
   const [recipients, setRecipients] = useState("");
-  const [sender, setSender] = useState(approvedSenders[0]?.name || "NexBridge");
+  const [sender, setSender] = useState(() => savedSenders[0]?.name || config.sms_policy?.default_sender_id || "NexBridge");
   const [message, setMessage] = useState("");
   const [tplOpen, setTplOpen] = useState(false);
 
@@ -97,7 +130,7 @@ export function QuickSms() {
   const count = parsedRecipients.length;
   const seg = smsSegments(message);
   const segmentsTotal = count * seg.segments;
-  const estGhs = Math.round(segmentsTotal * 0.04 * 100) / 100;
+  const estGhs = Math.round(segmentsTotal * Number(config.sms_rate_ghs || 0.04) * 100) / 100;
 
   const [sending, setSending] = useState(false);
   const send = async () => {
@@ -139,6 +172,21 @@ export function QuickSms() {
             <CardBody className="space-y-4">
               <Field label="Sender ID" hint="2–11 alphanumeric characters (registered TxtConnect sender name).">
                 <Input value={sender} onChange={(e) => setSender(e.target.value)} maxLength={11} placeholder="NexBridge" />
+                {savedSenders.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {savedSenders.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSender(s.name)}
+                        className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${sender === s.name ? "border-brand-500 bg-brand-50 text-brand-800" : "border-line bg-surface-muted text-navy-700 hover:border-brand-300"}`}
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                    <Link to="/app/senders" className="ml-1 text-[11px] font-medium text-brand-600 hover:underline">Manage</Link>
+                  </div>
+                )}
               </Field>
               <Field label="Recipients" hint="Separate multiple numbers with commas or new lines.">
                 <div className="flex gap-2">
@@ -187,37 +235,122 @@ export function QuickSms() {
   );
 }
 
-// ── Bulk SMS (multi-step) ───────────────────────────────────────
+// ── Bulk SMS (multi-step, live TxtConnect gateway) ──────────────
 const STEPS = ["Audience", "Sender", "Compose", "Review"];
+const SMS_RATE_GHS = 0.04;
+
+function normalizeNumbers(rawText, dial) {
+  const cleanDial = dial.replace(/^\+/, "");
+  const tokens = rawText
+    .split(/[\r\n,;]+/)
+    .map((s) => s.replace(/[^\d+]/g, "").trim())
+    .filter((s) => s.replace(/\D/g, "").length >= 7);
+  const seen = new Set();
+  const out = [];
+  for (const num of tokens) {
+    let norm = num;
+    if (norm.startsWith("+")) norm = norm.slice(1);
+    else if (norm.startsWith("0")) norm = `${cleanDial}${norm.slice(1)}`;
+    else if (!norm.startsWith(cleanDial) && norm.length <= 10) norm = `${cleanDial}${norm}`;
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      out.push(norm);
+    }
+  }
+  return out;
+}
+
 export function BulkSms() {
   const toast = useToast();
+  const { user } = useAuth();
+  const { config } = useSystemConfig();
+  const { cash } = useWallet();
+  const savedSenders = useApprovedSenders(user?.id);
   const [step, setStep] = useState(0);
-  const [groups, setGroups] = useState([]);
-  const [sender, setSender] = useState(approvedSenders[0]?.name || "");
+  const [dial, setDial] = useState("+233");
+  const [rawNumbers, setRawNumbers] = useState("");
+  const [uploadedName, setUploadedName] = useState("");
+  const [sender, setSender] = useState(() => savedSenders[0]?.name || config.sms_policy?.default_sender_id || "NexBridge");
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
-  const [schedule, setSchedule] = useState(false);
-  const [when, setWhen] = useState("");
-
-  const audience = GROUPS.filter((g) => groups.includes(g.id)).reduce((a, g) => a + g.count, 0);
-  const seg = smsSegments(message);
-  const cost = audience * seg.segments;
-  const toggle = (id) => setGroups((g) => g.includes(id) ? g.filter((x) => x !== id) : [...g, id]);
-  const canNext = [groups.length > 0, !!sender, message.trim().length > 0 && name.trim().length > 0, true][step];
-
   const [launching, setLaunching] = useState(false);
-  const launch = () => {
+  const [progress, setProgress] = useState({ sent: 0, failed: 0, total: 0 });
+
+  const recipients = useMemo(() => normalizeNumbers(rawNumbers, dial), [rawNumbers, dial]);
+  const audience = recipients.length;
+  const seg = smsSegments(message);
+  const smsRate = Number(config.sms_rate_ghs || SMS_RATE_GHS);
+  const estGhs = Math.round(audience * seg.segments * smsRate * 100) / 100;
+  const insufficient = estGhs > cash + 1e-9;
+
+  const senderValid = sender.trim().length >= 2 && sender.trim().length <= 11;
+  const canNext = [audience > 0, senderValid, message.trim().length > 0 && name.trim().length > 0, !insufficient][step];
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setUploadedName(file.name);
+    setRawNumbers((prev) => (prev ? `${prev}\n${text}` : text));
+    toast.success(`Loaded numbers from ${file.name}`);
+    e.target.value = "";
+  };
+
+  const launch = async () => {
+    if (!audience) return toast.error("Add at least one valid recipient number");
+    if (!senderValid) return toast.error("Sender ID must be 2–11 characters");
+    if (!message.trim()) return toast.error("Message cannot be empty");
+    if (insufficient) return toast.error(`Insufficient GHS balance. Need ${fmtGhs(estGhs)}, have ${fmtGhs(cash)}.`);
+
     setLaunching(true);
-    setTimeout(() => {
+    setProgress({ sent: 0, failed: 0, total: audience });
+
+    let totalSent = 0;
+    let totalFailed = 0;
+    let lastError = null;
+
+    try {
+      const BATCH_SIZE = 100;
+      for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
+        const batch = recipients.slice(i, i + BATCH_SIZE);
+        const res = await sendSms({
+          recipients: batch,
+          from: sender.trim(),
+          sms: message.trim(),
+          unicode: seg.unicode ? "unicode" : "regular",
+        });
+        if (res?.error && !res?.sent) {
+          totalFailed += batch.length;
+          lastError = res.error;
+        } else {
+          totalSent += Number(res?.sent ?? batch.length);
+          totalFailed += Number(res?.failed ?? 0);
+        }
+        setProgress({ sent: totalSent, failed: totalFailed, total: audience });
+      }
+
+      if (totalSent > 0) {
+        toast.success(
+          `Campaign "${name.trim()}" sent to ${fmtInt(totalSent)} recipient${totalSent === 1 ? "" : "s"}${totalFailed ? ` (${fmtInt(totalFailed)} failed)` : ""}`
+        );
+        setStep(0);
+        setRawNumbers("");
+        setUploadedName("");
+        setName("");
+        setMessage("");
+      } else {
+        toast.error(lastError || "Campaign failed to send");
+      }
+    } catch (err) {
+      toast.error(err?.message || "Failed to launch campaign");
+    } finally {
       setLaunching(false);
-      toast.success(schedule ? "Campaign scheduled" : "Campaign launched");
-      setStep(0); setGroups([]); setName(""); setMessage(""); setSchedule(false);
-    }, 1300);
+    }
   };
 
   return (
     <>
-      <PageHeader title="Bulk SMS" subtitle="Create and send a campaign to your contact groups." />
+      <PageHeader title="Bulk SMS" subtitle="Upload or paste recipients and send live campaigns via TxtConnect." />
       {/* Stepper */}
       <div className="mb-6 flex items-center">
         {STEPS.map((s, i) => (
@@ -238,71 +371,164 @@ export function BulkSms() {
           <Card>
             <CardBody>
               {step === 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-navy-900">Select contact groups</h3>
-                  {GROUPS.map((g) => (
-                    <label key={g.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${groups.includes(g.id) ? "border-brand-400 bg-brand-50/50" : "border-[#efe7dd] hover:bg-surface-muted"}`}>
-                      <div className="flex items-center gap-3">
-                        <input type="checkbox" checked={groups.includes(g.id)} onChange={() => toggle(g.id)} className="h-4 w-4 rounded border-[#e0d8cf] text-brand-600" />
-                        <span className="grid h-9 w-9 place-items-center rounded-lg bg-surface-sunken text-navy-700"><Users2 size={17} /></span>
-                        <div><p className="text-sm font-medium text-navy-900">{g.name}</p><p className="text-xs text-navy-600">Updated {relTime(g.updated)}</p></div>
-                      </div>
-                      <span className="text-sm font-semibold text-navy-900">{fmtInt(g.count)}</span>
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-navy-900">Build your recipient list</h3>
+                      <p className="text-xs text-navy-500">Paste numbers separated by commas or new lines, or import a CSV/TXT file. Duplicates are removed automatically.</p>
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 shadow-card hover:bg-surface-muted">
+                      <Upload size={14} /> Upload CSV / TXT
+                      <input type="file" accept=".csv,.txt" onChange={handleFile} className="hidden" />
                     </label>
-                  ))}
+                  </div>
+                  <Field label="Default country dial code">
+                    <Select value={dial} onChange={(e) => setDial(e.target.value)} className="sm:w-56">
+                      {COUNTRIES.map((c) => <option key={c.code} value={c.dial}>{c.name} ({c.dial})</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="Recipient phone numbers" required hint={uploadedName ? `Imported from ${uploadedName} · ${fmtInt(audience)} unique numbers ready` : `${fmtInt(audience)} unique valid number${audience === 1 ? "" : "s"} detected`}>
+                    <Textarea
+                      rows={6}
+                      value={rawNumbers}
+                      onChange={(e) => setRawNumbers(e.target.value)}
+                      placeholder={"0244112233\n0201234567\n+233551234567"}
+                    />
+                  </Field>
+                  {audience > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-muted p-3">
+                      <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-navy-500">Preview:</span>
+                      {recipients.slice(0, 6).map((num) => (
+                        <span key={num} className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-navy-700 ring-1 ring-line">+{num}</span>
+                      ))}
+                      {audience > 6 && <span className="text-xs text-navy-500">+{fmtInt(audience - 6)} more</span>}
+                    </div>
+                  )}
                 </div>
               )}
+
               {step === 1 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-navy-900">Choose a sender ID</h3>
-                  {approvedSenders.map((s) => (
-                    <label key={s.id} className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 ${sender === s.name ? "border-brand-400 bg-brand-50/50" : "border-[#efe7dd] hover:bg-surface-muted"}`}>
-                      <div className="flex items-center gap-3">
-                        <input type="radio" name="snd" checked={sender === s.name} onChange={() => setSender(s.name)} className="text-brand-600" />
-                        <div><p className="text-sm font-medium text-navy-900">{s.name}</p><p className="text-xs text-navy-600">{s.purpose}</p></div>
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-navy-900">Choose your Sender ID</h3>
+                  <Field label="Sender ID" required hint="2–11 alphanumeric characters (registered TxtConnect sender name).">
+                    <Input value={sender} onChange={(e) => setSender(e.target.value)} maxLength={11} placeholder="NexBridge" />
+                  </Field>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-navy-500">
+                        {savedSenders.length > 0 ? "Or pick a saved sender ID:" : "No saved sender IDs yet."}
+                      </p>
+                      <Link to="/app/senders" className="text-xs font-semibold text-brand-600 hover:underline">
+                        Manage Sender IDs
+                      </Link>
+                    </div>
+                    {savedSenders.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {savedSenders.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setSender(s.name)}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${sender === s.name ? "border-brand-500 bg-brand-50 text-brand-800" : "border-line bg-white text-navy-700 hover:bg-surface-muted"}`}
+                          >
+                            {s.name}
+                          </button>
+                        ))}
                       </div>
-                      <Badge status="approved" />
-                    </label>
-                  ))}
+                    )}
+                  </div>
                 </div>
               )}
+
               {step === 2 && (
                 <div className="space-y-4">
-                  <Field label="Campaign name" required><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="November Promo 2026" /></Field>
-                  <Field label="Message"><Composer value={message} onChange={setMessage} variables /></Field>
-                  <label className="flex items-center gap-2 text-sm text-navy-800"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="rounded border-[#e0d8cf]" /> Schedule for later</label>
-                  {schedule && <Field label="Send at"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>}
+                  <Field label="Campaign name" required>
+                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Weekend Promo" />
+                  </Field>
+                  <Field label="Message" required>
+                    <Composer value={message} onChange={setMessage} variables />
+                  </Field>
                 </div>
               )}
+
               {step === 3 && (
                 <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-navy-900">Review campaign</h3>
-                  <dl className="grid gap-px overflow-hidden rounded-xl border border-[#efe7dd] bg-surface-sunken text-sm sm:grid-cols-2">
-                    {[["Campaign", name || "Not set"], ["Sender ID", sender], ["Groups", groups.length], ["Audience", fmtInt(audience)], ["Segments / msg", seg.segments], ["Estimated credits", fmtInt(cost)], ["Delivery", schedule ? `Scheduled ${when ? fmtDateTime(when) : ""}` : "Send immediately"]].map(([k, v]) => (
-                      <div key={k} className="bg-white px-4 py-3"><dt className="text-xs text-navy-600">{k}</dt><dd className="mt-0.5 font-medium text-navy-900">{v}</dd></div>
+                  <h3 className="text-sm font-semibold text-navy-900">Review &amp; launch campaign</h3>
+                  <dl className="grid gap-px overflow-hidden rounded-xl border border-line bg-surface-sunken text-sm sm:grid-cols-2">
+                    {[
+                      ["Campaign", name || "Not set"],
+                      ["Sender ID", sender],
+                      ["Unique recipients", fmtInt(audience)],
+                      ["Segments / msg", `${seg.segments} (${seg.unicode ? "Unicode" : "GSM-7"})`],
+                      ["Estimated cost", fmtGhs(estGhs)],
+                      ["GHS wallet balance", fmtGhs(cash)],
+                    ].map(([k, v]) => (
+                      <div key={k} className="bg-white px-4 py-3">
+                        <dt className="text-xs text-navy-600">{k}</dt>
+                        <dd className="mt-0.5 font-medium text-navy-900">{v}</dd>
+                      </div>
                     ))}
                   </dl>
-                  <div className="rounded-xl bg-surface-muted p-4"><p className="text-xs font-semibold uppercase tracking-wide text-navy-500">Message</p><p className="mt-1 text-sm text-navy-800">{message || "No message yet"}</p></div>
+                  <div className="rounded-xl bg-surface-muted p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-navy-500">Message</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-navy-800">{message || "No message yet"}</p>
+                  </div>
+                  {insufficient && (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                      <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                      <span>
+                        Insufficient GHS wallet balance ({fmtGhs(cash)} available, {fmtGhs(estGhs)} needed).{" "}
+                        <Link to="/app/wallet" className="font-semibold underline">Top up wallet</Link>
+                      </span>
+                    </div>
+                  )}
+                  {launching && progress.total > 0 && (
+                    <div className="space-y-1.5 rounded-xl border border-line bg-white p-3.5">
+                      <div className="flex justify-between text-xs font-medium text-navy-700">
+                        <span>Sending live batches…</span>
+                        <span className="font-mono">{fmtInt(progress.sent + progress.failed)} / {fmtInt(progress.total)}</span>
+                      </div>
+                      <Progress value={Math.round(((progress.sent + progress.failed) / progress.total) * 100)} tone="green" />
+                    </div>
+                  )}
                 </div>
               )}
-              <div className="mt-6 flex items-center justify-between border-t border-[#f3ece3] pt-4">
-                <Button variant="ghost" icon={ChevronLeft} disabled={step === 0} onClick={() => setStep((s) => s - 1)}>Back</Button>
-                {step < 3
-                  ? <Button icon={ChevronRight} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</Button>
-                  : <div className="flex gap-2"><Button variant="outline" icon={Save} disabled={launching} onClick={() => toast.info("Saved as draft")}>Save draft</Button><Button icon={schedule ? CalendarClock : Send} loading={launching} onClick={launch}>{launching ? (schedule ? "Scheduling…" : "Launching…") : (schedule ? "Schedule" : "Launch campaign")}</Button></div>}
+
+              <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
+                <Button variant="ghost" icon={ChevronLeft} disabled={step === 0 || launching} onClick={() => setStep((s) => s - 1)}>Back</Button>
+                {step < 3 ? (
+                  <Button icon={ChevronRight} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</Button>
+                ) : (
+                  <Button icon={Send} loading={launching} disabled={insufficient} onClick={launch}>
+                    {launching ? "Sending campaign…" : `Send to ${fmtInt(audience)} recipient${audience === 1 ? "" : "s"}`}
+                  </Button>
+                )}
               </div>
             </CardBody>
           </Card>
         </div>
+
         <div className="space-y-5">
           <Card><CardBody><PhonePreview sender={sender} message={message} /></CardBody></Card>
           <Card>
-            <CardHeader title="Estimate" />
+            <CardHeader title="Cost estimate" />
             <CardBody className="space-y-2.5 text-sm">
-              {[["Groups selected", groups.length], ["Audience size", fmtInt(audience)], ["Segments / msg", seg.segments], ["Estimated credits", fmtInt(cost)]].map(([k, v]) => (
-                <div key={k} className="flex justify-between"><span className="text-navy-600">{k}</span><span className="font-semibold text-navy-900">{v}</span></div>
+              {[
+                ["Unique recipients", fmtInt(audience)],
+                ["Segments / msg", seg.segments],
+                ["Rate / segment", fmtGhs(SMS_RATE_GHS)],
+                ["Estimated cost", fmtGhs(estGhs)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between">
+                  <span className="text-navy-600">{k}</span>
+                  <span className="font-mono font-semibold text-navy-900">{v}</span>
+                </div>
               ))}
-              <div className="mt-2 rounded-lg bg-brand-50 p-3 text-xs text-brand-700">Balance after send: {fmtInt(Math.max(0, ORG.credits - cost))} credits</div>
+              <div className={`mt-2 rounded-lg p-3 text-xs ${insufficient ? "bg-red-50 text-red-700" : "bg-brand-50 text-brand-700"}`}>
+                {insufficient
+                  ? `Need ${fmtGhs(estGhs - cash)} more in your GHS wallet.`
+                  : `Balance after send: ${fmtGhs(Math.max(0, cash - estGhs))}`}
+              </div>
             </CardBody>
           </Card>
         </div>

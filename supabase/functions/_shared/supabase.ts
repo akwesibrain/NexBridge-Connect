@@ -33,6 +33,8 @@ export interface ResellerSettings {
   sync_every_mins: number;
   low_balance_threshold: number;
   key_hint: string;
+  // deno-lint-ignore no-explicit-any
+  system_config?: Record<string, any>;
 }
 
 export interface AuthContext {
@@ -40,12 +42,14 @@ export interface AuthContext {
   email: string;
   role: "customer" | "admin";
   orgName: string;
+  suspended: boolean;
 }
 
 export interface DispatchContext {
   admin: SupabaseClient;
   userId: string;
   isAdmin: boolean;
+  suspended?: boolean;
   mode: "proxy" | "v2";
   settings: ResellerSettings;
 }
@@ -106,7 +110,7 @@ export async function getUserFromRequest(
   const user = userData.user;
   const { data: profile } = await client
     .from("profiles")
-    .select("id, email, role, org_name")
+    .select("id, email, role, org_name, suspended")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -116,6 +120,7 @@ export async function getUserFromRequest(
     email: profile?.email ?? user.email ?? "",
     role,
     orgName: profile?.org_name ?? "",
+    suspended: Boolean(profile?.suspended),
   };
 }
 
@@ -160,6 +165,10 @@ export async function loadSettings(
     sync_every_mins: Number(data.sync_every_mins ?? 60),
     low_balance_threshold: Number(data.low_balance_threshold ?? 500),
     key_hint: String(data.key_hint ?? ""),
+    system_config:
+      data.system_config && typeof data.system_config === "object"
+        ? data.system_config
+        : {},
   };
 }
 
@@ -383,7 +392,7 @@ async function syncSmsOrderStatus(
 
   const status = String(entry.status ?? row.status);
   const code = entry.code ?? row.code ?? null;
-  const sms = entry.sms ?? row.sms ?? null;
+  const sms = entry.text ?? entry.sms ?? row.sms ?? null;
   const retryId = entry.retry_id != null && String(entry.retry_id) !== ""
     ? String(entry.retry_id)
     : null;
@@ -420,7 +429,7 @@ async function syncSmsOrderStatus(
         auto_retry: row.auto_retry,
         status: String(childUp?.status ?? "waiting"),
         code: childUp?.code ?? null,
-        sms: childUp?.sms ?? null,
+        sms: childUp?.text ?? childUp?.sms ?? null,
         retry_id: childUp?.retry_id ? String(childUp.retry_id) : null,
         parent_id: row.upstream_id,
         attempt: Number(row.attempt || 1) + 1,
@@ -473,7 +482,7 @@ async function syncEmailOrderStatus(
 
   const status = String(entry.status ?? row.status);
   const code = entry.code ?? row.code ?? null;
-  const message = entry.message ?? row.message ?? null;
+  const message = entry.text ?? entry.message ?? row.message ?? null;
   const expiresAt = entry.expires_at ?? row.expires_at ?? null;
 
   let refundAmt = Number(row.refunded_amount ?? 0);
@@ -517,6 +526,55 @@ export async function dispatchResellerAction(
 ): Promise<{ status: number; body: unknown }> {
   const { admin, userId, isAdmin, mode, settings } = ctx;
   const baseUrl = settings.base_url;
+  const sys = settings.system_config || {};
+  const modules = sys.modules || {};
+
+  // Server-side governance enforcement for non-admin traffic
+  if (!isAdmin) {
+    let isSuspended = Boolean(ctx.suspended);
+    if (mode === "v2" && !isSuspended) {
+      const { data: prof } = await admin
+        .from("profiles")
+        .select("suspended")
+        .eq("id", userId)
+        .maybeSingle();
+      isSuspended = Boolean(prof?.suspended);
+    }
+    if (isSuspended) {
+      return {
+        status: 403,
+        body: { error: "Account is suspended. Contact NexBridge support." },
+      };
+    }
+    if (sys.maintenance?.enabled === true) {
+      return {
+        status: 503,
+        body: {
+          error:
+            sys.maintenance?.message ||
+            "Platform is undergoing scheduled maintenance. Please try again shortly.",
+        },
+      };
+    }
+    if (mode === "v2" && modules.api_v2 === false) {
+      return {
+        status: 503,
+        body: { error: "Reseller API v2 is temporarily disabled by the administrator." },
+      };
+    }
+    if (action === "add" && modules.smm_growth === false && modules.digital_store === false) {
+      return { status: 200, body: { error: "Orders are temporarily paused by the administrator." } };
+    }
+    if (action === "refill" && modules.refills === false) {
+      return { status: 200, body: { error: "Refill requests are temporarily paused by the administrator." } };
+    }
+    if (action === "sms_buy" && modules.sms_numbers === false) {
+      return { status: 200, body: { error: "SMS verification numbers are temporarily paused by the administrator." } };
+    }
+    if (action === "email_buy" && modules.email_codes === false) {
+      return { status: 200, body: { error: "Email verification codes are temporarily paused by the administrator." } };
+    }
+  }
 
   switch (action) {
     // ── Admin-only connection test (proxy only) ────────────────────────────
@@ -1135,7 +1193,8 @@ export async function dispatchResellerAction(
 
     // ── SMS: sms_services ──────────────────────────────────────────────────
     case "sms_services": {
-      const res = await callUpstream("sms_services", {}, baseUrl);
+      const search = String(params.search ?? "").trim();
+      const res = await callUpstream("sms_services", search ? { search } : {}, baseUrl);
       if (mode === "v2" && Array.isArray(res)) {
         const pct = getMarkupPct("sms", settings);
         // deno-lint-ignore no-explicit-any
@@ -1143,7 +1202,7 @@ export async function dispatchResellerAction(
           status: 200,
           body: res.map((s: any) => ({
             ...s,
-            price_from: applyMarkup(s.price_from, pct).toFixed(2),
+            ...(s.price_from != null ? { price_from: applyMarkup(s.price_from, pct).toFixed(2) } : {}),
           })),
         };
       }

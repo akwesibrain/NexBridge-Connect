@@ -19,6 +19,7 @@ import Progress from "../../components/ui/Progress";
 import Skeleton from "../../components/ui/Skeleton";
 import { Input, Toggle } from "../../components/ui/Field";
 import { useToast } from "../../components/ui/Toast.jsx";
+import ServiceLogo from "../../components/ServiceLogo";
 import { cn } from "../../lib/cn";
 import { fmtGhs, fmtInt, fmtDateTime, relTime } from "../../lib/format";
 import { sms, email, sellPrice, useResellerSettings, useHistory, history } from "../../services/provider";
@@ -98,7 +99,7 @@ function CashChip() {
 const normalize = (kind, res) => ({
   status: res.status,
   code: res.code ?? null,
-  text: (kind === "sms" ? res.sms : res.message) ?? null,
+  text: res.text ?? (kind === "sms" ? res.sms : res.message) ?? null,
   address: (kind === "sms" ? res.number : res.email) ?? undefined,
   expires_at: res.expires_at,
 });
@@ -333,7 +334,11 @@ export function SmsNumbers() {
     return s ? services.filter((x) => x.name.toLowerCase().includes(s) || x.service.includes(s)) : services;
   }, [services, q]);
 
-  const rows = (countries || []).map((r) => ({ ...r, id: r.country, sell: sellPrice(r.price, "sms") }));
+  const rows = (countries || []).map((r) => {
+    const stockNum = r.stock ?? r.count;
+    const inStock = r.in_stock !== undefined ? Boolean(r.in_stock) : Number(stockNum || 0) > 0;
+    return { ...r, id: r.country, sell: sellPrice(r.price, "sms"), stockNum, inStock };
+  });
 
   const buy = async (row) => {
     const price = row.sell;
@@ -366,19 +371,19 @@ export function SmsNumbers() {
       </span>
     ) },
     { key: "sell", header: "Price", align: "right", render: (r) => <span className="font-mono font-semibold text-navy-900">{fmtGhs(r.sell)}</span> },
-    { key: "count", header: "In stock", align: "right", render: (r) => r.count
-      ? <span className="font-mono">{fmtInt(r.count)}</span>
+    { key: "inStock", header: "In stock", align: "right", render: (r) => r.inStock
+      ? (r.stockNum != null ? <span className="font-mono">{fmtInt(r.stockNum)}</span> : <Badge tone="green">In stock</Badge>)
       : <span className="text-xs font-medium text-red-700">Sold out</span> },
-    { key: "success_rate", header: "Success", render: (r) => (
+    { key: "success_rate", header: "Success", render: (r) => r.success_rate != null ? (
       <span className="flex min-w-[110px] items-center gap-2">
-        <Progress value={r.success_rate} tone={r.success_rate >= 85 ? "green" : r.success_rate >= 72 ? "amber" : "red"} className="h-1.5 w-16" />
+        <Progress value={Number(r.success_rate)} tone={Number(r.success_rate) >= 85 ? "green" : Number(r.success_rate) >= 72 ? "amber" : "red"} className="h-1.5 w-16" />
         <span className="font-mono text-xs">{r.success_rate}%</span>
       </span>
-    ) },
-    { key: "avg_seconds", header: "Avg wait", align: "right", render: (r) => <span className="font-mono text-xs">{fmtWait(r.avg_seconds)}</span> },
-    { key: "score", header: "Score", align: "right", render: (r) => <span className="font-mono text-xs text-navy-700">{r.score.toFixed(1)}</span> },
+    ) : <span className="text-xs text-navy-400">—</span> },
+    { key: "avg_seconds", header: "Avg wait", align: "right", render: (r) => <span className="font-mono text-xs">{r.avg_seconds != null ? fmtWait(Number(r.avg_seconds)) : "—"}</span> },
+    { key: "score", header: "Score", align: "right", render: (r) => <span className="font-mono text-xs text-navy-700">{r.score != null ? Number(r.score).toFixed(0) : "—"}</span> },
     { key: "action", header: "", sortable: false, align: "right", render: (r) => (
-      <Button size="sm" disabled={!r.count || (buying && buying !== r.country)} loading={buying === r.country} onClick={() => buy(r)}>
+      <Button size="sm" disabled={!r.inStock || (buying && buying !== r.country)} loading={buying === r.country} onClick={() => buy(r)}>
         Buy
       </Button>
     ) },
@@ -439,11 +444,15 @@ export function SmsNumbers() {
                   <button key={s.service} onClick={() => pickService(s)} aria-pressed={on}
                     className={cn("flex items-center gap-3 rounded-xl border p-3 text-left transition",
                       on ? "border-brand-600 bg-brand-50/60 ring-1 ring-brand-600" : "border-[#efe7dd] hover:border-[#e0d3c5] hover:bg-surface-muted")}>
-                    <Avatar label={s.name} className={on ? "bg-brand-600 text-white" : ""} />
+                    <ServiceLogo service={s.service} name={s.name} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-navy-900">{s.name}</span>
                       <span className="block text-xs text-navy-600">
-                        from <span className="font-mono text-navy-800">{fmtGhs(sellPrice(s.price_from, "sms"))}</span> &middot; {fmtInt(s.count)}
+                        {s.price_from != null ? (
+                          <>from <span className="font-mono text-navy-800">{fmtGhs(sellPrice(s.price_from, "sms"))}</span>{s.count != null ? ` · ${fmtInt(s.count)}` : ""}</>
+                        ) : (
+                          <span className="font-mono text-[11px] text-navy-500">Code: {s.service} · View rates</span>
+                        )}
                       </span>
                     </span>
                   </button>
@@ -528,8 +537,12 @@ export function EmailCodes() {
   };
 
   const rows = (domains || [])
-    .map((d) => ({ ...d, id: d.domain, sell: sellPrice(d.price, "email") }))
-    .sort((a, b) => (b.count > 0) - (a.count > 0) || a.sell - b.sell);
+    .map((d) => {
+      const stockNum = d.stock ?? d.count;
+      const inStock = d.in_stock !== undefined ? Boolean(d.in_stock) : Number(stockNum || 0) > 0;
+      return { ...d, id: d.domain, sell: sellPrice(d.price, "email"), stockNum, inStock };
+    })
+    .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.sell - b.sell);
 
   const buy = async (row) => {
     const price = row.sell;
@@ -560,11 +573,11 @@ export function EmailCodes() {
       </span>
     ) },
     { key: "sell", header: "Price", align: "right", render: (d) => <span className="font-mono font-semibold text-navy-900">{fmtGhs(d.sell)}</span> },
-    { key: "count", header: "In stock", align: "right", render: (d) => d.count
-      ? <span className="font-mono">{fmtInt(d.count)}</span>
+    { key: "inStock", header: "In stock", align: "right", render: (d) => d.inStock
+      ? (d.stockNum != null ? <span className="font-mono">{fmtInt(d.stockNum)}</span> : <Badge tone="green">In stock</Badge>)
       : <span className="text-xs font-medium text-red-700">Sold out</span> },
     { key: "action", header: "", sortable: false, align: "right", render: (d) => (
-      <Button size="sm" disabled={!d.count || (buying && buying !== d.domain)} loading={buying === d.domain} onClick={() => buy(d)}>Buy</Button>
+      <Button size="sm" disabled={!d.inStock || (buying && buying !== d.domain)} loading={buying === d.domain} onClick={() => buy(d)}>Buy</Button>
     ) },
   ];
 

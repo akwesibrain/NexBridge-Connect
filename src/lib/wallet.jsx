@@ -70,6 +70,13 @@ export function WalletProvider({ children }) {
     }
     setLoading(true);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session?.user) {
+        const empty = { cash: 0, ledger: [] };
+        ref.current = empty;
+        setState(empty);
+        return;
+      }
       const [walletRes, ledgerRes] = await Promise.all([
         supabase.from("wallets").select("cash_balance").eq("user_id", userId).maybeSingle(),
         supabase

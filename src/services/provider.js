@@ -82,6 +82,8 @@ function mapSettingsRow(row) {
 async function loadSettingsFromSupabase() {
   if (!isSupabaseConfigured || !supabase) return;
   try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData?.session?.user) return;
     const { data, error } = await supabase
       .from("reseller_settings")
       .select("id, base_url, global_markup, category_overrides, disabled_services, auto_sync, sync_every_mins, low_balance_threshold, key_hint, updated_at")
@@ -425,10 +427,8 @@ async function refreshLiveHistory() {
   }
 }
 
-// Hydrate settings and history on init & auth state changes when Supabase is configured
+// Hydrate settings and history only when a user is signed in
 if (isSupabaseConfigured && supabase && typeof window !== "undefined") {
-  loadSettingsFromSupabase();
-  refreshLiveHistory();
   supabase.auth.onAuthStateChange((_event, session) => {
     if (session?.user) {
       setTimeout(() => {
@@ -780,10 +780,11 @@ export const smm = {
 };
 
 export const sms = {
-  services: () => call("sms_services"),
+  services: (search) => call("sms_services", search ? { search: String(search).trim() } : {}),
   countries: (service) => call("sms_countries", arg(service, "service")),
   buy: (params) => call("sms_buy", params),
   status: (idOrIds) => call("sms_status", Array.isArray(idOrIds) ? { ids: idOrIds } : arg(idOrIds, "id")),
+  statusMany: (ids) => call("sms_status", { ids: Array.isArray(ids) ? ids : toList(ids) }),
   cancel: (id) => call("sms_cancel", arg(id, "id")),
 };
 
@@ -791,5 +792,6 @@ export const email = {
   domains: (site) => call("email_domains", arg(site, "site")),
   buy: (params) => call("email_buy", params),
   status: (idOrIds) => call("email_status", Array.isArray(idOrIds) ? { ids: idOrIds } : arg(idOrIds, "id")),
+  statusMany: (ids) => call("email_status", { ids: Array.isArray(ids) ? ids : toList(ids) }),
   cancel: (id) => call("email_cancel", arg(id, "id")),
 };
