@@ -3,7 +3,7 @@ import {
   MessageSquare, Layers, CalendarClock, FileText, Upload, Download, Contact,
   IdCard, ShieldCheck, Activity, History, LineChart, CreditCard, Receipt, Tag,
   KeyRound, BookOpen, ScrollText, Webhook, User, Building2, Bell, Lock,
-  ShieldAlert, Server, SlidersHorizontal, Gauge, UserCog, Megaphone, DollarSign,
+  ShieldAlert, Server, SlidersHorizontal, Gauge, UserCog, Megaphone, DollarSign, Route, Radio,
 } from "lucide-react";
 
 // Customer app navigation — grouped modules for the collapsible sidebar.
@@ -56,21 +56,33 @@ export const CUSTOMER_NAV = [
 ];
 
 export const ADMIN_NAV = [
-  { group: "Administration", items: [
+  { group: "Overview", items: [
     { to: "/admin", label: "Overview", icon: Gauge, end: true },
-    { to: "/admin/customers", label: "Customers", icon: Users2 },
-    { to: "/admin/pricing", label: "SMS pricing", icon: DollarSign },
-    { to: "/admin/credits", label: "Credits", icon: Wallet },
-    { to: "/admin/senders", label: "Sender IDs", icon: BadgeCheck },
   ]},
-  { group: "Monitoring", items: [
+  { group: "Customers", items: [
+    { to: "/admin/customers", label: "Customers", icon: Users2 },
+    { to: "/admin/senders", label: "Sender IDs", icon: BadgeCheck },
+    { to: "/admin/credits", label: "Credits", icon: Wallet },
+  ]},
+  { group: "Traffic", items: [
+    { to: "/admin/messages", label: "Message log", icon: MessageSquare },
+    { to: "/admin/routing", label: "Routing", icon: Route },
     { to: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
-    { to: "/admin/transactions", label: "Transactions", icon: Receipt },
     { to: "/admin/api", label: "API monitoring", icon: Activity },
   ]},
+  { group: "Trust and safety", items: [
+    { to: "/admin/compliance", label: "Compliance", icon: ShieldCheck },
+    { to: "/admin/security", label: "Platform security", icon: Lock },
+  ]},
+  { group: "Revenue", items: [
+    { to: "/admin/transactions", label: "Transactions", icon: Receipt },
+    { to: "/admin/pricing", label: "SMS pricing", icon: DollarSign },
+  ]},
   { group: "System", items: [
+    { to: "/admin/announcements", label: "Announcements", icon: Radio },
     { to: "/admin/config", label: "Configuration", icon: SlidersHorizontal },
     { to: "/admin/users", label: "Admin users", icon: UserCog },
+    { to: "/admin/roles", label: "Roles and permissions", icon: KeyRound },
     { to: "/admin/audit", label: "Audit log", icon: ShieldAlert },
   ]},
 ];

@@ -13,7 +13,7 @@ const TONE_CLASSES = {
 export const statusTone = {
   delivered: "green", approved: "green", active: "green", completed: "green", success: "green", paid: "green",
   pending: "amber", scheduled: "amber", processing: "amber", queued: "amber", sending: "amber", draft: "gray",
-  failed: "red", rejected: "red", cancelled: "red", revoked: "red", suspended: "red",
+  failed: "red", rejected: "red", cancelled: "red", revoked: "red", suspended: "red", refunded: "gray",
 };
 
 const capitalizeStatusWord = (badgeText) =>

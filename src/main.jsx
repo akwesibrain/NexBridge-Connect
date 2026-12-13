@@ -5,14 +5,17 @@ import "./index.css";
 import App from "./app/App";
 import { AuthProvider } from "./lib/auth.jsx";
 import { ToastProvider } from "./components/ui/Toast.jsx";
+import { PlatformControlsProvider } from "./lib/platformControls.jsx";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
+        <PlatformControlsProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </PlatformControlsProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>

@@ -2,15 +2,64 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Menu, X, Search, Bell, ChevronDown, LogOut, PanelLeftClose, PanelLeft, LifeBuoy, User, CheckCheck,
-  ChevronsUpDown, Plus, CornerDownLeft, ChevronRight, Send,
+  ChevronsUpDown, Plus, CornerDownLeft, ChevronRight, Send, Eye, OctagonPause, Megaphone,
 } from "lucide-react";
 import { Logo, BrandMark } from "../brand/Logo";
 import { cn } from "../lib/cn";
 import { useAuth } from "../lib/auth.jsx";
+import { usePlatformControls } from "../lib/platformControls.jsx";
 import { fmtInt, relTime } from "../lib/format";
 import { ORG, ACTIVITY } from "../data/mock";
 
 const MONTHLY_CREDIT_ALLOWANCE = 66000;
+
+const ANNOUNCEMENT_TONE_CLASSES = {
+  info: "border-brand-200 bg-brand-50 text-brand-800",
+  warning: "border-amber-200 bg-amber-50 text-amber-900",
+  success: "border-emerald-200 bg-emerald-50 text-emerald-900",
+};
+
+// Platform-wide states set from the admin console: viewing as a customer,
+// an emergency pause on sending, and announcements for customers.
+function PlatformBanners({ isAdmin }) {
+  const { impersonation, sendingPause, announcement, endImpersonation, resumeAllSending } = usePlatformControls();
+  const [dismissedAnnouncementId, setDismissedAnnouncementId] = useState(null);
+  const navigate = useNavigate();
+
+  const exitImpersonation = () => {
+    const customerId = impersonation.customerId;
+    endImpersonation();
+    navigate(`/admin/customers/${customerId}`);
+  };
+
+  return (
+    <>
+      {impersonation && !isAdmin && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 bg-gold-400 px-4 py-2 text-[13px] text-night lg:px-8">
+          <span className="flex items-center gap-2"><Eye size={15} /> Viewing as <strong className="font-semibold">{impersonation.customerName}</strong>. Everything you do here is recorded in the audit log.</span>
+          <button onClick={exitImpersonation} className="rounded-lg bg-night px-3 py-1 text-[12.5px] font-semibold text-white transition hover:bg-night-800">Return to admin console</button>
+        </div>
+      )}
+      {sendingPause && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 bg-red-700 px-4 py-2 text-[13px] text-white lg:px-8">
+          <span className="flex items-center gap-2">
+            <OctagonPause size={15} />
+            {isAdmin
+              ? <>All sending is paused, since {relTime(sendingPause.since)}{sendingPause.reason ? `: ${sendingPause.reason}` : ""}. Messages are queued, not lost.</>
+              : <>Sending is paused by Nexbridge. Messages you send are queued and go out when it resumes.</>}
+          </span>
+          {isAdmin && <button onClick={resumeAllSending} className="rounded-lg bg-white px-3 py-1 text-[12.5px] font-semibold text-red-800 transition hover:bg-red-50">Resume sending</button>}
+        </div>
+      )}
+      {announcement && !isAdmin && dismissedAnnouncementId !== announcement.id && (
+        <div className={cn("flex items-start justify-between gap-3 border-b px-4 py-2.5 text-[13px] lg:px-8", ANNOUNCEMENT_TONE_CLASSES[announcement.severity])}>
+          <span className="flex items-start gap-2"><Megaphone size={15} className="mt-0.5 shrink-0" /><span><strong className="font-semibold">{announcement.title}.</strong> {announcement.message}</span></span>
+          <button aria-label="Dismiss announcement" onClick={() => setDismissedAnnouncementId(announcement.id)} className="rounded p-0.5 opacity-70 transition hover:opacity-100"><X size={15} /></button>
+        </div>
+      )}
+    </>
+  );
+}
 
 // Flatten grouped nav into searchable entries, used by breadcrumbs and the palette.
 const flattenNavigation = (navigationGroups) =>
@@ -315,6 +364,7 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
           </div>
         </header>
 
+        <PlatformBanners isAdmin={isAdmin} />
         <main className="nb-scroll flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1360px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">{children}</div>
         </main>

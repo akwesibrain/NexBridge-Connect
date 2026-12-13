@@ -3,7 +3,8 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Users2, DollarSign, Wallet, BadgeCheck, Megaphone, Receipt, Activity, SlidersHorizontal,
   UserCog, ShieldAlert, Building2, TrendingUp, AlertTriangle, CheckCircle2, XCircle, Clock,
-  ArrowLeft, Plus, Save, Ban, Check, Server, Zap, ChevronRight, LifeBuoy,
+  ArrowLeft, Plus, Save, Ban, Check, Server, Zap, ChevronRight, LifeBuoy, OctagonPause, Play, Eye, KeyRound,
+  Mail, Trash2, Download, RotateCcw, Gauge, MessageSquare, Route, ShieldCheck, Radio, Lock,
 } from "lucide-react";
 import { cn } from "../../lib/cn";
 import PageHeader from "../../components/ui/PageHeader";
@@ -17,6 +18,8 @@ import Modal from "../../components/ui/Modal";
 import DataTable from "../../components/ui/DataTable";
 import { Field, Input, Select, Toggle } from "../../components/ui/Field";
 import { useToast } from "../../components/ui/Toast.jsx";
+import Confirm from "../../components/ui/Confirm";
+import { usePlatformControls } from "../../lib/platformControls.jsx";
 import { Bars, AreaTrend, Donut } from "../../components/charts/Charts";
 import DeltaFlow from "../../components/DeltaFlow";
 import Tabs from "../../components/ui/Tabs";
@@ -24,7 +27,7 @@ import SettingsSection from "../../components/ui/SettingsSection";
 import { fmtInt, fmtGhs, fmtDate, fmtDateTime, relTime, fmtPct } from "../../lib/format";
 import {
   ADMIN_STATS, ADMIN_CUSTOMERS, ADMIN_REVENUE, AUDIT_LOGS, ADMIN_USERS, SENDER_IDS,
-  CAMPAIGNS, TRANSACTIONS, PACKAGES, API_LOGS, COLORS, NETWORK_SPLIT,
+  CAMPAIGNS, TRANSACTIONS, PACKAGES, API_LOGS, COLORS, NETWORK_SPLIT, API_KEYS,
 } from "../../data/mock";
 
 const DEMO = (
@@ -94,7 +97,36 @@ const OVERVIEW_KPIS = [
   { label: "Fail rate", value: fmtPct(ADMIN_STATS.failRate), icon: XCircle, tone: "red", trend: -0.6 },
 ];
 
+function PauseSendingModal({ open, onClose }) {
+  const { pauseAllSending } = usePlatformControls();
+  const [pauseReason, setPauseReason] = useState("");
+  const [confirmationText, setConfirmationText] = useState("");
+  const isConfirmed = confirmationText.trim().toUpperCase() === "PAUSE";
+  const closeAndReset = () => { setPauseReason(""); setConfirmationText(""); onClose(); };
+  return (
+    <Modal open={open} onClose={closeAndReset} title="Pause all sending?" subtitle="Every customer, every network, starting now."
+      footer={<><Button variant="outline" onClick={closeAndReset}>Cancel</Button><Button variant="danger" icon={OctagonPause} disabled={!isConfirmed} onClick={() => { pauseAllSending(pauseReason.trim()); closeAndReset(); }}>Pause sending</Button></>}>
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-navy-700">New messages are queued instead of sent, and customers see a notice. Nothing is lost: everything queued goes out when you resume.</p>
+        <Field label="Reason" hint="Shown to other admins and kept in the audit log."><Input value={pauseReason} onChange={(event) => setPauseReason(event.target.value)} placeholder="Suspected spam wave on MTN route" /></Field>
+        <Field label={<>Type <span className="font-mono font-semibold">PAUSE</span> to confirm</>}><Input value={confirmationText} onChange={(event) => setConfirmationText(event.target.value)} autoComplete="off" /></Field>
+      </div>
+    </Modal>
+  );
+}
+
+const QUICK_CONTROLS = [
+  { to: "/admin/messages", icon: MessageSquare, title: "Find a message", description: "Search every message on the platform" },
+  { to: "/admin/routing", icon: Route, title: "Switch a route", description: "Move a network to its failover" },
+  { to: "/admin/compliance", icon: ShieldCheck, title: "Review flagged content", description: "4 messages held for review" },
+  { to: "/admin/announcements", icon: Radio, title: "Tell customers", description: "Publish a notice in the app" },
+  { to: "/admin/security", icon: Lock, title: "Security controls", description: "Sessions, IP rules, emergencies" },
+  { to: "/admin/roles", icon: KeyRound, title: "Roles and permissions", description: "Decide what each admin can do" },
+];
+
 export function AdminOverview() {
+  const { sendingPause, resumeAllSending } = usePlatformControls();
+  const [isPauseModalOpen, setIsPauseModalOpen] = useState(false);
   const topCustomers = [...ADMIN_CUSTOMERS].sort((first, second) => second.sent30 - first.sent30).slice(0, 5);
   const newestCustomers = [...ADMIN_CUSTOMERS].sort((first, second) => new Date(second.joined) - new Date(first.joined)).slice(0, 5);
   const planMix = Object.entries(
@@ -106,16 +138,31 @@ export function AdminOverview() {
   return (
     <>
       <PageHeader title="Operations overview" subtitle="Platform-wide health and activity for Nexbridge Connect."
-        actions={
+        actions={<>
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[13px] font-medium text-navy-700 shadow-card">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            All systems operational
-            <span className="text-navy-400">Updated just now</span>
+            <span className={cn("h-2 w-2 rounded-full", sendingPause ? "bg-red-500" : "bg-emerald-500")} />
+            {sendingPause ? "Sending paused" : "All systems operational"}
           </span>
-        } />
+          {sendingPause
+            ? <Button icon={Play} onClick={resumeAllSending}>Resume sending</Button>
+            : <Button variant="outline" icon={OctagonPause} className="text-red-700 hover:border-red-200 hover:bg-red-50" onClick={() => setIsPauseModalOpen(true)}>Pause all sending</Button>}
+        </>} />
       {DEMO}
+      <PauseSendingModal open={isPauseModalOpen} onClose={() => setIsPauseModalOpen(false)} />
 
       <PlatformPulse />
+
+      <section aria-label="Quick controls" className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card md:grid-cols-3 xl:grid-cols-6">
+        {QUICK_CONTROLS.map((quickControl) => (
+          <Link key={quickControl.to} to={quickControl.to} className="group flex flex-col gap-3 bg-white p-4 transition hover:bg-surface-muted/60">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-night text-gold-300 transition group-hover:scale-105"><quickControl.icon size={17} /></span>
+            <span>
+              <span className="block text-sm font-medium text-navy-900">{quickControl.title}</span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-navy-500">{quickControl.description}</span>
+            </span>
+          </Link>
+        ))}
+      </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -231,6 +278,7 @@ export function AdminOverview() {
 
 function CreditAdjustModal({ customer, onClose }) {
   const toast = useToast();
+  const { recordAuditEvent } = usePlatformControls();
   const [adjustmentType, setAdjustmentType] = useState("add");
   const [adjustmentAmount, setAdjustmentAmount] = useState("");
   const [adjustmentReason, setAdjustmentReason] = useState("");
@@ -241,6 +289,7 @@ function CreditAdjustModal({ customer, onClose }) {
     if (parsedAmount <= 0) return toast.error("Enter an amount greater than zero");
     if (!adjustmentReason.trim()) return toast.error("Add a reason for the audit log");
     if (balanceAfterAdjustment < 0) return toast.error("The balance can't go below zero");
+    recordAuditEvent(adjustmentType === "add" ? "Credited account" : "Deducted credits", `${customer.org}: ${fmtInt(parsedAmount)}`);
     toast.success(`${adjustmentType === "add" ? "Added" : "Deducted"} ${fmtInt(parsedAmount)} credits (demo)`);
     onClose();
   };
@@ -278,9 +327,56 @@ const statusFilterTabs = (records, statuses) => [
 
 export function AdminCustomers() {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { recordAuditEvent } = usePlatformControls();
+  const [customers, setCustomers] = useState(ADMIN_CUSTOMERS);
   const [statusFilter, setStatusFilter] = useState("all");
-  const visibleCustomers = statusFilter === "all" ? ADMIN_CUSTOMERS : ADMIN_CUSTOMERS.filter((customer) => customer.status === statusFilter);
+  const [selectedCustomerIds, setSelectedCustomerIds] = useState([]);
+  const [isAddingCustomer, setIsAddingCustomer] = useState(false);
+  const [newCustomerForm, setNewCustomerForm] = useState({ org: "", contact: "", email: "", plan: "Silver", credits: "1000" });
+  const visibleCustomers = statusFilter === "all" ? customers : customers.filter((customer) => customer.status === statusFilter);
+  const areAllVisibleSelected = visibleCustomers.length > 0 && visibleCustomers.every((customer) => selectedCustomerIds.includes(customer.id));
+
+  const toggleCustomerSelection = (customerId) => setSelectedCustomerIds((current) =>
+    current.includes(customerId) ? current.filter((id) => id !== customerId) : [...current, customerId]);
+  const toggleAllVisible = () => setSelectedCustomerIds(areAllVisibleSelected ? [] : visibleCustomers.map((customer) => customer.id));
+
+  const setStatusForSelected = (newStatus) => {
+    setCustomers((current) => current.map((customer) => (selectedCustomerIds.includes(customer.id) ? { ...customer, status: newStatus } : customer)));
+    recordAuditEvent(newStatus === "suspended" ? "Suspended customers" : "Reactivated customers", `${selectedCustomerIds.length} accounts`);
+    toast.success(`${selectedCustomerIds.length} customer${selectedCustomerIds.length === 1 ? "" : "s"} ${newStatus === "suspended" ? "suspended" : "reactivated"} (demo)`);
+    setSelectedCustomerIds([]);
+  };
+
+  const exportSelectedCustomers = () => {
+    const selectedCustomers = customers.filter((customer) => selectedCustomerIds.includes(customer.id));
+    const csvRows = [["id", "organization", "email", "plan", "credits", "status"], ...selectedCustomers.map((customer) => [customer.id, customer.org, customer.email, customer.plan, customer.credits, customer.status])];
+    const csvBlob = new Blob([csvRows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const downloadLink = Object.assign(document.createElement("a"), { href: URL.createObjectURL(csvBlob), download: "customers.csv" });
+    downloadLink.click();
+    URL.revokeObjectURL(downloadLink.href);
+    recordAuditEvent("Exported customers", `${selectedCustomers.length} accounts`);
+  };
+
+  const addCustomer = () => {
+    if (!newCustomerForm.org.trim() || !/^\S+@\S+\.\S+$/.test(newCustomerForm.email)) return toast.error("Add an organization name and a valid email");
+    const newCustomer = {
+      id: `cus${Date.now()}`, org: newCustomerForm.org.trim(), contact: newCustomerForm.contact.trim() || "Not set", email: newCustomerForm.email.trim(),
+      plan: newCustomerForm.plan, credits: Number(newCustomerForm.credits) || 0, sent30: 0, status: "active", joined: new Date().toISOString(),
+    };
+    setCustomers((current) => [newCustomer, ...current]);
+    recordAuditEvent("Created customer", newCustomer.org);
+    toast.success(`${newCustomer.org} created. An invitation was sent to ${newCustomer.email} (demo)`);
+    setIsAddingCustomer(false);
+    setNewCustomerForm({ org: "", contact: "", email: "", plan: "Silver", credits: "1000" });
+  };
+
   const columns = [
+    { key: "select", sortable: false, header: (
+      <input type="checkbox" aria-label="Select all customers on this view" checked={areAllVisibleSelected} onChange={toggleAllVisible} className="h-4 w-4 rounded border-line-strong accent-brand-600" />
+    ), render: (r) => (
+      <input type="checkbox" aria-label={`Select ${r.org}`} checked={selectedCustomerIds.includes(r.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleCustomerSelection(r.id)} className="h-4 w-4 rounded border-line-strong accent-brand-600" />
+    ) },
     { key: "org", header: "Organization", render: (r) => <div><p className="font-medium text-navy-900">{r.org}</p><p className="text-[12.5px] text-navy-500">{r.email}</p></div> },
     { key: "plan", header: "Plan", render: (r) => <Badge tone="navy">{r.plan}</Badge> },
     { key: "credits", header: "Credits", align: "right", render: (r) => <span className="tabular">{fmtInt(r.credits)}</span> },
@@ -288,70 +384,271 @@ export function AdminCustomers() {
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
     { key: "joined", header: "Joined", render: (r) => <span className="text-navy-600">{fmtDate(r.joined)}</span> },
   ];
+
   return (
     <>
-      <PageHeader title="Customers" subtitle="All organizations using the platform." />
+      <PageHeader title="Customers" subtitle="Every organization on the platform. Select several to act on them together."
+        actions={<Button icon={Plus} onClick={() => setIsAddingCustomer(true)}>Add customer</Button>} />
       {DEMO}
       <StatGroup columns={4} className="mb-5">
         <StatCard label="Total" value={fmtInt(ADMIN_STATS.customers)} icon={Building2} tone="brand" />
         <StatCard label="Active" value={fmtInt(ADMIN_STATS.active)} icon={CheckCircle2} tone="green" />
-        <StatCard label="Suspended" value={fmtInt(ADMIN_CUSTOMERS.filter((c) => c.status === "suspended").length)} icon={Ban} tone="red" />
-        <StatCard label="Pending" value={fmtInt(ADMIN_CUSTOMERS.filter((c) => c.status === "pending").length)} icon={Clock} tone="amber" />
+        <StatCard label="Suspended" value={fmtInt(customers.filter((c) => c.status === "suspended").length)} icon={Ban} tone="red" />
+        <StatCard label="Pending" value={fmtInt(customers.filter((c) => c.status === "pending").length)} icon={Clock} tone="amber" />
       </StatGroup>
+      {selectedCustomerIds.length > 0 && (
+        <div className="nb-pop-in mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-night px-4 py-2.5 text-sm text-white shadow-lift">
+          <span><strong className="font-semibold">{selectedCustomerIds.length}</strong> selected</span>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="night" icon={Download} onClick={exportSelectedCustomers}>Export CSV</Button>
+            <Button size="sm" variant="night" icon={Check} onClick={() => setStatusForSelected("active")}>Reactivate</Button>
+            <Button size="sm" variant="danger" icon={Ban} onClick={() => setStatusForSelected("suspended")}>Suspend</Button>
+            <button onClick={() => setSelectedCustomerIds([])} className="px-2 text-[13px] text-white/60 transition hover:text-white">Clear</button>
+          </div>
+        </div>
+      )}
       <DataTable key={statusFilter} columns={columns} rows={visibleCustomers} pageSize={10} searchKeys={["org", "email", "plan", "status"]} onRowClick={(r) => navigate(`/admin/customers/${r.id}`)} emptyIcon={Users2}
-        toolbar={<Tabs tabs={statusFilterTabs(ADMIN_CUSTOMERS, ["active", "pending", "suspended"])} value={statusFilter} onChange={setStatusFilter} />} />
+        toolbar={<Tabs tabs={statusFilterTabs(customers, ["active", "pending", "suspended"])} value={statusFilter} onChange={setStatusFilter} />} />
+
+      <Modal open={isAddingCustomer} onClose={() => setIsAddingCustomer(false)} title="Add a customer" subtitle="They get an email invitation to set their password."
+        footer={<><Button variant="outline" onClick={() => setIsAddingCustomer(false)}>Cancel</Button><Button icon={Mail} onClick={addCustomer}>Create and invite</Button></>}>
+        <div className="space-y-4">
+          <Field label="Organization name" required><Input value={newCustomerForm.org} onChange={(event) => setNewCustomerForm({ ...newCustomerForm, org: event.target.value })} placeholder="Accra Logistics Ltd" /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Contact name"><Input value={newCustomerForm.contact} onChange={(event) => setNewCustomerForm({ ...newCustomerForm, contact: event.target.value })} /></Field>
+            <Field label="Contact email" required><Input type="email" value={newCustomerForm.email} onChange={(event) => setNewCustomerForm({ ...newCustomerForm, email: event.target.value })} /></Field>
+            <Field label="Plan"><Select value={newCustomerForm.plan} onChange={(event) => setNewCustomerForm({ ...newCustomerForm, plan: event.target.value })}>{CUSTOMER_PLANS.map((planName) => <option key={planName}>{planName}</option>)}</Select></Field>
+            <Field label="Starting credits"><Input type="number" min="0" value={newCustomerForm.credits} onChange={(event) => setNewCustomerForm({ ...newCustomerForm, credits: event.target.value })} /></Field>
+          </div>
+        </div>
+      </Modal>
     </>
+  );
+}
+
+const CUSTOMER_PLANS = ["Bronze", "Silver", "Gold", "Platinum", "Business"];
+
+function CustomerControlRow({ title, description, children }) {
+  return (
+    <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="min-w-0"><p className="text-sm font-medium text-navy-900">{title}</p><p className="mt-0.5 text-[13px] text-navy-500">{description}</p></div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </li>
   );
 }
 
 export function AdminCustomerDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const toast = useToast();
-  const c = ADMIN_CUSTOMERS.find((x) => x.id === id) || ADMIN_CUSTOMERS[0];
+  const { recordAuditEvent, startImpersonation, sessionAuditEvents } = usePlatformControls();
+  const initialCustomer = ADMIN_CUSTOMERS.find((x) => x.id === id) || ADMIN_CUSTOMERS[0];
+  const [customer, setCustomer] = useState(initialCustomer);
+  const [activeTab, setActiveTab] = useState("overview");
   const [isAdjustingCredits, setIsAdjustingCredits] = useState(false);
+  const [isChangingPlan, setIsChangingPlan] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState(initialCustomer.plan);
+  const [isEditingLimits, setIsEditingLimits] = useState(false);
+  const [sendingLimits, setSendingLimits] = useState({ dailyMessages: "50000", messagesPerSecond: "20", allowInternational: false, allowApi: true });
+  const [pendingConfirmation, setPendingConfirmation] = useState(null);
+  const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [customerApiKeys, setCustomerApiKeys] = useState(API_KEYS);
+  const isSuspended = customer.status === "suspended";
+  const customerAuditEvents = [...sessionAuditEvents.filter((auditEvent) => auditEvent.target === customer.id || auditEvent.target === customer.org), ...AUDIT_LOGS.slice(0, 6)];
+
+  const viewAsCustomer = () => { startImpersonation(customer); navigate("/app"); };
+  const toggleSuspension = () => {
+    const newStatus = isSuspended ? "active" : "suspended";
+    setCustomer((current) => ({ ...current, status: newStatus }));
+    recordAuditEvent(isSuspended ? "Reactivated customer" : "Suspended customer", customer.org);
+    toast.success(isSuspended ? `${customer.org} reactivated (demo)` : `${customer.org} suspended. Their messages and API calls are blocked (demo)`);
+  };
+  const changePlan = () => {
+    setCustomer((current) => ({ ...current, plan: selectedPlan }));
+    recordAuditEvent("Changed plan", `${customer.org}: ${selectedPlan}`);
+    toast.success(`Plan changed to ${selectedPlan} (demo)`);
+    setIsChangingPlan(false);
+  };
+  const saveLimits = () => {
+    recordAuditEvent("Changed sending limits", customer.org);
+    toast.success("Sending limits saved (demo)");
+    setIsEditingLimits(false);
+  };
+  const deleteCustomer = () => {
+    recordAuditEvent("Deleted customer", customer.org);
+    toast.success(`${customer.org} deleted (demo)`);
+    navigate("/admin/customers");
+  };
+  const CONFIRMATIONS = {
+    suspend: { title: isSuspended ? "Reactivate this customer?" : "Suspend this customer?", message: isSuspended ? `${customer.org} will be able to sign in and send again.` : `${customer.org} can't sign in, send messages or use the API until you reactivate them. Scheduled campaigns are held.`, confirmLabel: isSuspended ? "Reactivate" : "Suspend", danger: !isSuspended, onConfirm: toggleSuspension },
+    resetPassword: { title: "Send a password reset?", message: `${customer.contact} gets an email to choose a new password. Their current sessions end.`, confirmLabel: "Send reset email", onConfirm: () => { recordAuditEvent("Sent password reset", customer.org); toast.success("Password reset email sent (demo)"); } },
+    signOut: { title: "Sign out all their users?", message: `Every person at ${customer.org} is signed out now and must sign in again.`, confirmLabel: "Sign everyone out", danger: true, onConfirm: () => { recordAuditEvent("Signed out customer users", customer.org); toast.success("All users signed out (demo)"); } },
+    requireTwoFactor: { title: "Require two-factor sign-in?", message: `Everyone at ${customer.org} must set up an authenticator app at their next sign-in.`, confirmLabel: "Require it", onConfirm: () => { recordAuditEvent("Required two-factor sign-in", customer.org); toast.success("Two-factor sign-in required (demo)"); } },
+  };
+
+  const apiKeyColumns = [
+    { key: "name", header: "Key", render: (r) => <div><p className="font-medium text-navy-900">{r.name}</p><p className="font-mono text-xs text-navy-500">{r.masked}</p></div> },
+    { key: "scope", header: "Scope", render: (r) => <Badge tone="navy">{r.scope}</Badge> },
+    { key: "lastUsed", header: "Last used", render: (r) => <span className="text-navy-600">{r.lastUsed ? relTime(r.lastUsed) : "Never"}</span> },
+    { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
+    { key: "id", header: "", sortable: false, align: "right", render: (r) => r.status === "active" && (
+      <Button size="sm" variant="ghost" icon={Ban} onClick={() => { setCustomerApiKeys((current) => current.map((key) => key.id === r.id ? { ...key, status: "revoked" } : key)); recordAuditEvent("Revoked API key", `${customer.org}: ${r.masked}`); toast.success("Key revoked (demo)"); }}>Revoke</Button>
+    ) },
+  ];
+  const senderColumns = [
+    { key: "name", header: "Sender ID", render: (r) => <span className="font-mono font-semibold text-navy-900">{r.name}</span> },
+    { key: "purpose", header: "Purpose", render: (r) => <span className="text-navy-700">{r.purpose}</span> },
+    { key: "messages", header: "Messages", align: "right", render: (r) => <span className="tabular">{fmtInt(r.messages)}</span> },
+    { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
+  ];
+  const billingColumns = [
+    { key: "id", header: "Reference", render: (r) => <span className="font-mono text-[12px] text-navy-700">{r.id}</span> },
+    { key: "package", header: "Package", render: (r) => <span className="font-medium text-navy-900">{r.package}</span> },
+    { key: "amount", header: "Amount", align: "right", render: (r) => <span className="font-semibold text-navy-900 tabular">{fmtGhs(r.amount)}</span> },
+    { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
+    { key: "date", header: "Date", render: (r) => <span className="text-navy-600">{fmtDate(r.date)}</span> },
+  ];
+
   return (
     <>
       <Link to="/admin/customers" className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-navy-500 transition hover:text-navy-900"><ArrowLeft size={14} /> All customers</Link>
-      <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-night font-display text-lg font-semibold text-gold-300">
-            {c.org.split(" ").slice(0, 2).map((word) => word[0]).join("")}
+            {customer.org.split(" ").slice(0, 2).map((word) => word[0]).join("")}
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-display text-navy-900">{c.org}</h1>
-              <Badge status={c.status} />
+              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-display text-navy-900">{customer.org}</h1>
+              <Badge status={customer.status} />
             </div>
-            <p className="mt-1 text-[14px] text-navy-500">{c.email} <span className="text-navy-300">/</span> <span className="font-mono text-[12.5px]">{c.id}</span></p>
+            <p className="mt-1 text-[14px] text-navy-500">{customer.email} <span className="text-navy-300">/</span> <span className="font-mono text-[12.5px]">{customer.id}</span></p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" icon={Eye} onClick={viewAsCustomer}>View as customer</Button>
           <Button variant="outline" icon={Wallet} onClick={() => setIsAdjustingCredits(true)}>Adjust credits</Button>
-          <Button variant="outline" icon={Ban} className="text-red-700 hover:border-red-200 hover:bg-red-50" onClick={() => toast.success("Customer suspended (demo)")}>Suspend</Button>
+          {isSuspended
+            ? <Button icon={Play} onClick={() => setPendingConfirmation("suspend")}>Reactivate</Button>
+            : <Button variant="outline" icon={Ban} className="text-red-700 hover:border-red-200 hover:bg-red-50" onClick={() => setPendingConfirmation("suspend")}>Suspend</Button>}
         </div>
       </div>
       {DEMO}
       <StatGroup columns={4}>
-        <StatCard label="Plan" value={c.plan} icon={BadgeCheck} tone="brand" />
-        <StatCard label="Credits" value={fmtInt(c.credits)} icon={Wallet} tone="navy" />
-        <StatCard label="Sent, 30 days" value={fmtInt(c.sent30)} icon={Activity} tone="green" />
-        <StatCard label="Joined" value={fmtDate(c.joined)} icon={Clock} tone="navy" />
+        <StatCard label="Plan" value={customer.plan} icon={BadgeCheck} tone="brand" />
+        <StatCard label="Credits" value={fmtInt(customer.credits)} icon={Wallet} tone="navy" />
+        <StatCard label="Sent, 30 days" value={fmtInt(customer.sent30)} icon={Activity} tone="green" />
+        <StatCard label="Joined" value={fmtDate(customer.joined)} icon={Clock} tone="navy" />
       </StatGroup>
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader title="Usage" subtitle="Messages over the last 6 months" />
-          <CardBody><Bars data={ADMIN_REVENUE.map((m) => ({ label: m.label, sent: Math.round(m.revenue / 8) }))} series={[{ key: "sent", name: "Messages", color: COLORS.brand }]} /></CardBody>
-        </Card>
+
+      <Tabs className="mb-5 mt-7" value={activeTab} onChange={setActiveTab} tabs={[
+        { id: "overview", label: "Overview" }, { id: "controls", label: "Controls" }, { id: "senders", label: "Sender IDs", count: SENDER_IDS.length },
+        { id: "keys", label: "API keys", count: customerApiKeys.length }, { id: "billing", label: "Billing" }, { id: "activity", label: "Activity" },
+      ]} />
+
+      {activeTab === "overview" && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader title="Usage" subtitle="Messages over the last six months" />
+            <CardBody><Bars data={ADMIN_REVENUE.map((m) => ({ label: m.label, sent: Math.round(m.revenue / 8) }))} series={[{ key: "sent", name: "Messages", color: COLORS.brand }]} /></CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Account details" />
+            <dl className="divide-y divide-line-soft border-t border-line text-sm">
+              {[["Contact", customer.contact], ["Email", customer.email], ["Joined", fmtDate(customer.joined)], ["Plan", customer.plan], ["Credit balance", fmtInt(customer.credits)], ["Daily limit", `${fmtInt(Number(sendingLimits.dailyMessages))} messages`]].map(([detailLabel, detailValue]) => (
+                <div key={detailLabel} className="flex justify-between gap-4 px-5 py-3"><dt className="text-navy-500">{detailLabel}</dt><dd className="truncate font-medium text-navy-900">{detailValue}</dd></div>
+              ))}
+            </dl>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "controls" && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title="Account" subtitle="Plan, limits and access" />
+            <ul className="divide-y divide-line-soft border-t border-line">
+              <CustomerControlRow title="Plan" description={`Currently ${customer.plan}. Takes effect immediately.`}><Button size="sm" variant="outline" onClick={() => setIsChangingPlan(true)}>Change plan</Button></CustomerControlRow>
+              <CustomerControlRow title="Sending limits" description={`${fmtInt(Number(sendingLimits.dailyMessages))} a day, ${sendingLimits.messagesPerSecond} per second.`}><Button size="sm" variant="outline" icon={Gauge} onClick={() => setIsEditingLimits(true)}>Edit limits</Button></CustomerControlRow>
+              <CustomerControlRow title="API access" description="Turn off to block every API key for this customer.">
+                <Toggle checked={sendingLimits.allowApi} onChange={(isEnabled) => { setSendingLimits((current) => ({ ...current, allowApi: isEnabled })); recordAuditEvent(isEnabled ? "Enabled API access" : "Disabled API access", customer.org); }} label="API access" />
+              </CustomerControlRow>
+              <CustomerControlRow title="International sending" description="Allow messages to numbers outside Ghana.">
+                <Toggle checked={sendingLimits.allowInternational} onChange={(isEnabled) => { setSendingLimits((current) => ({ ...current, allowInternational: isEnabled })); recordAuditEvent(isEnabled ? "Allowed international sending" : "Blocked international sending", customer.org); }} label="International sending" />
+              </CustomerControlRow>
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader title="Sign-in and safety" subtitle="Act on behalf of this customer's users" />
+            <ul className="divide-y divide-line-soft border-t border-line">
+              <CustomerControlRow title="View as customer" description="Open their app exactly as they see it. Recorded in the audit log."><Button size="sm" variant="outline" icon={Eye} onClick={viewAsCustomer}>Open</Button></CustomerControlRow>
+              <CustomerControlRow title="Password reset" description="Email the account owner a reset link."><Button size="sm" variant="outline" icon={KeyRound} onClick={() => setPendingConfirmation("resetPassword")}>Send</Button></CustomerControlRow>
+              <CustomerControlRow title="Two-factor sign-in" description="Make it mandatory for everyone at this customer."><Button size="sm" variant="outline" icon={Lock} onClick={() => setPendingConfirmation("requireTwoFactor")}>Require</Button></CustomerControlRow>
+              <CustomerControlRow title="Sign out all users" description="End every active session immediately."><Button size="sm" variant="outline" icon={RotateCcw} onClick={() => setPendingConfirmation("signOut")}>Sign out</Button></CustomerControlRow>
+            </ul>
+          </Card>
+          <Card className="border-red-200 lg:col-span-2">
+            <ul>
+              <CustomerControlRow title={isSuspended ? "Reactivate account" : "Suspend account"} description={isSuspended ? "Restore sign-in, sending and API access." : "Block sign-in, sending and API access. Data is kept."}>
+                <Button size="sm" variant={isSuspended ? "primary" : "outline"} icon={isSuspended ? Play : Ban} className={isSuspended ? undefined : "text-red-700 hover:border-red-200 hover:bg-red-50"} onClick={() => setPendingConfirmation("suspend")}>{isSuspended ? "Reactivate" : "Suspend"}</Button>
+              </CustomerControlRow>
+              <li className="border-t border-red-100">
+                <CustomerControlRow title="Delete account" description="Permanently removes the customer, contacts, messages and keys. This can't be undone.">
+                  <Button size="sm" variant="danger" icon={Trash2} onClick={() => setIsDeleting(true)}>Delete</Button>
+                </CustomerControlRow>
+              </li>
+            </ul>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "senders" && <DataTable columns={senderColumns} rows={SENDER_IDS} searchable={false} emptyIcon={BadgeCheck} />}
+      {activeTab === "keys" && <DataTable columns={apiKeyColumns} rows={customerApiKeys} searchable={false} emptyIcon={KeyRound} />}
+      {activeTab === "billing" && <DataTable columns={billingColumns} rows={TRANSACTIONS.slice(0, 8)} searchable={false} emptyIcon={Receipt} />}
+      {activeTab === "activity" && (
         <Card>
-          <CardHeader title="Account details" />
-          <dl className="divide-y divide-line-soft border-t border-line text-sm">
-            {[["Contact", c.contact], ["Email", c.email], ["Joined", fmtDate(c.joined)], ["Plan", c.plan], ["Credit balance", fmtInt(c.credits)]].map(([detailLabel, detailValue]) => (
-              <div key={detailLabel} className="flex justify-between gap-4 px-5 py-3"><dt className="text-navy-500">{detailLabel}</dt><dd className="truncate font-medium text-navy-900">{detailValue}</dd></div>
+          <ul className="divide-y divide-line-soft">
+            {customerAuditEvents.map((auditEvent) => (
+              <li key={auditEvent.id} className="flex items-start gap-3 px-5 py-3 text-sm">
+                <span className={cn("mt-2 h-1.5 w-1.5 shrink-0 rounded-full", auditEvent.isFromThisSession ? "bg-brand-600" : "bg-gold-400")} />
+                <div className="min-w-0 flex-1"><p className="font-medium text-navy-900">{auditEvent.action}</p><p className="truncate font-mono text-[12px] text-navy-500">{auditEvent.actor}</p></div>
+                <span className="shrink-0 text-[12.5px] text-navy-500">{relTime(auditEvent.time)}</span>
+              </li>
             ))}
-          </dl>
+          </ul>
         </Card>
-      </div>
-      <CreditAdjustModal customer={isAdjustingCredits ? c : null} onClose={() => setIsAdjustingCredits(false)} />
+      )}
+
+      <CreditAdjustModal customer={isAdjustingCredits ? customer : null} onClose={() => setIsAdjustingCredits(false)} />
+      {pendingConfirmation && (
+        <Confirm open onClose={() => setPendingConfirmation(null)} {...CONFIRMATIONS[pendingConfirmation]} />
+      )}
+      <Modal open={isChangingPlan} onClose={() => setIsChangingPlan(false)} title="Change plan" subtitle={customer.org}
+        footer={<><Button variant="outline" onClick={() => setIsChangingPlan(false)}>Cancel</Button><Button onClick={changePlan}>Change plan</Button></>}>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {CUSTOMER_PLANS.map((planName) => (
+            <button key={planName} onClick={() => setSelectedPlan(planName)} aria-pressed={selectedPlan === planName}
+              className={cn("rounded-xl border px-4 py-3 text-left text-sm font-medium transition", selectedPlan === planName ? "border-brand-600 text-navy-900 ring-1 ring-brand-600" : "border-line text-navy-700 hover:border-line-strong")}>
+              {planName}{planName === customer.plan && <span className="ml-2 text-[12px] font-normal text-navy-500">Current</span>}
+            </button>
+          ))}
+        </div>
+      </Modal>
+      <Modal open={isEditingLimits} onClose={() => setIsEditingLimits(false)} title="Sending limits" subtitle={customer.org}
+        footer={<><Button variant="outline" onClick={() => setIsEditingLimits(false)}>Cancel</Button><Button icon={Save} onClick={saveLimits}>Save limits</Button></>}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Messages per day" hint="Sends above this are queued until midnight."><Input type="number" min="0" value={sendingLimits.dailyMessages} onChange={(event) => setSendingLimits({ ...sendingLimits, dailyMessages: event.target.value })} /></Field>
+          <Field label="Messages per second" hint="Smooths out large campaigns."><Input type="number" min="1" value={sendingLimits.messagesPerSecond} onChange={(event) => setSendingLimits({ ...sendingLimits, messagesPerSecond: event.target.value })} /></Field>
+        </div>
+      </Modal>
+      <Modal open={isDeleting} onClose={() => { setIsDeleting(false); setDeleteConfirmationText(""); }} title="Delete this customer?" subtitle="This can't be undone."
+        footer={<><Button variant="outline" onClick={() => { setIsDeleting(false); setDeleteConfirmationText(""); }}>Cancel</Button><Button variant="danger" icon={Trash2} disabled={deleteConfirmationText !== customer.org} onClick={deleteCustomer}>Delete permanently</Button></>}>
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-navy-700">This removes {customer.org}, their contacts, message history, sender IDs and API keys. Unused credits are not refunded automatically.</p>
+          <Field label={<>Type <span className="font-semibold">{customer.org}</span> to confirm</>}><Input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" /></Field>
+        </div>
+      </Modal>
     </>
   );
 }
@@ -360,12 +657,13 @@ const NETWORK_COST_PER_SMS = { mtn: 0.012, telecel: 0.013, airteltigo: 0.014, ot
 
 export function AdminPricing() {
   const toast = useToast();
+  const { recordAuditEvent } = usePlatformControls();
   const [pkgs, setPkgs] = useState(PACKAGES);
   const update = (i, field, v) => setPkgs((p) => p.map((x, idx) => idx === i ? { ...x, [field]: Number(v) } : x));
   return (
     <>
       <PageHeader title="SMS pricing" subtitle="Manage credit packages and per-SMS rates."
-        actions={<Button icon={Save} onClick={() => toast.success("Pricing saved (demo)")}>Save pricing</Button>} />
+        actions={<Button icon={Save} onClick={() => { recordAuditEvent("Adjusted pricing", "Credit packages"); toast.success("Pricing saved (demo)"); }}>Save pricing</Button>} />
       {DEMO}
       <Card className="overflow-hidden">
         <div className="nb-scroll overflow-x-auto">
@@ -455,7 +753,12 @@ export function AdminCredits() {
 export function AdminSenders() {
   const toast = useToast();
   const [items, setItems] = useState(SENDER_IDS.map((s) => ({ ...s, org: "Horizon Retail Group" })));
-  const act = (id, status) => { setItems((x) => x.map((s) => s.id === id ? { ...s, status } : s)); toast.success(`Sender ID ${status} (demo)`); };
+  const { recordAuditEvent } = usePlatformControls();
+  const act = (id, status) => {
+    setItems((x) => x.map((s) => s.id === id ? { ...s, status } : s));
+    recordAuditEvent(status === "approved" ? "Approved sender ID" : "Rejected sender ID", items.find((s) => s.id === id)?.name);
+    toast.success(`Sender ID ${status} (demo)`);
+  };
   const pending = items.filter((s) => s.status === "pending");
   const [statusFilter, setStatusFilter] = useState("all");
   const visibleSenders = statusFilter === "all" ? items : items.filter((senderItem) => senderItem.status === statusFilter);
@@ -517,7 +820,16 @@ export function AdminCampaigns() {
 }
 
 export function AdminTransactions() {
-  const paid = TRANSACTIONS.filter((t) => t.status === "paid");
+  const toast = useToast();
+  const { recordAuditEvent } = usePlatformControls();
+  const [transactions, setTransactions] = useState(TRANSACTIONS);
+  const [transactionToRefund, setTransactionToRefund] = useState(null);
+  const paid = transactions.filter((t) => t.status === "paid");
+  const refundTransaction = () => {
+    setTransactions((current) => current.map((transaction) => transaction.id === transactionToRefund.id ? { ...transaction, status: "refunded" } : transaction));
+    recordAuditEvent("Refunded transaction", transactionToRefund.id);
+    toast.success(`${transactionToRefund.id} refunded. The credits were removed from the customer's balance (demo)`);
+  };
   const columns = [
     { key: "id", header: "Reference", render: (r) => <span className="font-mono text-[12px] text-navy-700">{r.id}</span> },
     { key: "package", header: "Package", render: (r) => <span className="font-medium text-navy-900">{r.package}</span> },
@@ -525,6 +837,9 @@ export function AdminTransactions() {
     { key: "method", header: "Method", render: (r) => <span className="text-navy-600">{r.method}</span> },
     { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
     { key: "date", header: "Date", render: (r) => <span className="text-navy-600">{fmtDate(r.date)}</span> },
+    { key: "refund", header: "", sortable: false, align: "right", render: (r) => r.status === "paid" && (
+      <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => setTransactionToRefund(r)}>Refund</Button>
+    ) },
   ];
   return (
     <>
@@ -532,10 +847,12 @@ export function AdminTransactions() {
       {DEMO}
       <StatGroup columns={3} className="mb-5">
         <StatCard label="Revenue in this list" value={fmtGhs(paid.reduce((a, t) => a + t.amount, 0))} icon={DollarSign} tone="brand" />
-        <StatCard label="Transactions" value={TRANSACTIONS.length} icon={Receipt} tone="navy" />
-        <StatCard label="Failed" value={TRANSACTIONS.filter((t) => t.status === "failed").length} icon={XCircle} tone="red" />
+        <StatCard label="Transactions" value={transactions.length} icon={Receipt} tone="navy" />
+        <StatCard label="Failed or refunded" value={transactions.filter((t) => t.status === "failed" || t.status === "refunded").length} icon={XCircle} tone="red" />
       </StatGroup>
-      <DataTable columns={columns} rows={TRANSACTIONS} pageSize={10} searchKeys={["id", "package", "method", "status"]} emptyIcon={Receipt} />
+      <DataTable columns={columns} rows={transactions} pageSize={10} searchKeys={["id", "package", "method", "status"]} emptyIcon={Receipt} />
+      <Confirm danger open={!!transactionToRefund} onClose={() => setTransactionToRefund(null)} onConfirm={refundTransaction} title="Refund this payment?" confirmLabel="Refund"
+        message={transactionToRefund && `${fmtGhs(transactionToRefund.amount)} goes back to the customer's ${transactionToRefund.method} account, and ${fmtInt(transactionToRefund.units)} credits are removed from their balance.`} />
     </>
   );
 }
@@ -581,7 +898,8 @@ const PLATFORM_TOGGLES = [
 export function AdminConfig() {
   const toast = useToast();
   const [cfg, setCfg] = useState({ maintenance: false, newSignups: true, apiEnabled: true, defaultRoute: "GH-Primary", rateLimit: 60, senderAutoApprove: false });
-  const saveConfiguration = () => toast.success("Configuration saved (demo)");
+  const { recordAuditEvent } = usePlatformControls();
+  const saveConfiguration = () => { recordAuditEvent("Updated system config", "Platform"); toast.success("Configuration saved (demo)"); };
   return (
     <>
       <PageHeader title="Configuration" subtitle="Platform-wide operational settings. Changes apply to every customer." />
@@ -650,12 +968,14 @@ export function AdminUsers() {
 }
 
 export function AdminAudit() {
+  const { sessionAuditEvents } = usePlatformControls();
   const [actorFilter, setActorFilter] = useState("all");
-  const systemEntries = AUDIT_LOGS.filter((auditEntry) => auditEntry.actor === "system");
-  const visibleEntries = actorFilter === "all" ? AUDIT_LOGS : actorFilter === "system" ? systemEntries : AUDIT_LOGS.filter((auditEntry) => auditEntry.actor !== "system");
+  const allAuditEntries = [...sessionAuditEvents, ...AUDIT_LOGS];
+  const systemEntries = allAuditEntries.filter((auditEntry) => auditEntry.actor === "system");
+  const visibleEntries = actorFilter === "all" ? allAuditEntries : actorFilter === "system" ? systemEntries : allAuditEntries.filter((auditEntry) => auditEntry.actor !== "system");
   const columns = [
     { key: "actor", header: "Actor", render: (r) => <span className="font-mono text-xs text-navy-800">{r.actor}</span> },
-    { key: "action", header: "Action", render: (r) => <span className="font-medium text-navy-900">{r.action}</span> },
+    { key: "action", header: "Action", render: (r) => <span className="inline-flex items-center gap-2 font-medium text-navy-900">{r.action}{r.isFromThisSession && <Badge tone="blue" dot={false}>This session</Badge>}</span> },
     { key: "target", header: "Target", render: (r) => <span className="font-mono text-xs text-navy-700">{r.target}</span> },
     { key: "ip", header: "IP", render: (r) => <span className="font-mono text-xs text-navy-600">{r.ip}</span> },
     { key: "time", header: "Time", render: (r) => <span className="text-navy-600" title={fmtDateTime(r.time)}>{relTime(r.time)}</span> },
@@ -665,12 +985,12 @@ export function AdminAudit() {
       <PageHeader title="Audit log" subtitle="A record of administrative actions." />
       {DEMO}
       <StatGroup columns={3} className="mb-5">
-        <StatCard label="Events, last 48 hours" value={AUDIT_LOGS.length} icon={ShieldAlert} tone="brand" />
-        <StatCard label="By administrators" value={AUDIT_LOGS.length - systemEntries.length} icon={UserCog} tone="navy" />
+        <StatCard label="Events, last 48 hours" value={allAuditEntries.length} icon={ShieldAlert} tone="brand" />
+        <StatCard label="By administrators" value={allAuditEntries.length - systemEntries.length} icon={UserCog} tone="navy" />
         <StatCard label="Automatic" value={systemEntries.length} icon={Server} tone="navy" />
       </StatGroup>
       <DataTable key={actorFilter} columns={columns} rows={visibleEntries} pageSize={12} searchKeys={["actor", "action", "target", "ip"]} emptyIcon={ShieldAlert}
-        toolbar={<Tabs tabs={[{ id: "all", label: "All", count: AUDIT_LOGS.length }, { id: "people", label: "Administrators", count: AUDIT_LOGS.length - systemEntries.length }, { id: "system", label: "System", count: systemEntries.length }]} value={actorFilter} onChange={setActorFilter} />} />
+        toolbar={<Tabs tabs={[{ id: "all", label: "All", count: allAuditEntries.length }, { id: "people", label: "Administrators", count: allAuditEntries.length - systemEntries.length }, { id: "system", label: "System", count: systemEntries.length }]} value={actorFilter} onChange={setActorFilter} />} />
     </>
   );
 }

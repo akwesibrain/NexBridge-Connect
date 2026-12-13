@@ -209,3 +209,84 @@ export const NETWORK_SPLIT = [
   { id: "airteltigo", name: "AirtelTigo", share: 16, deliveryRate: 91.8 },
   { id: "other", name: "Other", share: 4, deliveryRate: 88.5 },
 ];
+
+/* ---------- Admin control data ---------- */
+
+const SAMPLE_MESSAGE_BODIES = [
+  "Your verification code is 482913. It expires in 5 minutes.",
+  "Order #8841 is on its way. Track it at gomart.gh/t/8841",
+  "GHS 250.00 received from Ama Owusu. Ref TXN-90218.",
+  "Reminder: your appointment is tomorrow at 10:30.",
+  "Weekend sale: 30% off everything. Reply STOP to opt out.",
+  "Your account balance is low. Top up to keep sending.",
+];
+const NETWORK_NAMES_BY_WEIGHT = ["MTN", "MTN", "MTN", "MTN", "MTN", "Telecel", "Telecel", "AirtelTigo", "AirtelTigo", "Other"];
+
+export const PLATFORM_MESSAGES = Array.from({ length: 64 }, (_, i) => {
+  const customer = ADMIN_CUSTOMERS[int(0, ADMIN_CUSTOMERS.length - 1)];
+  const status = pick(["delivered", "delivered", "delivered", "delivered", "delivered", "failed", "pending"]);
+  const submittedAt = minsAgo(int(1, 60 * 20));
+  return {
+    id: `msg_${(0xa91f3c + i * 7919).toString(16)}`,
+    customerId: customer.id, customer: customer.org,
+    sender: pick(["HORIZON", "HRZ-OTP", "GOMART", "UNIBANK", "PAYFLOW", "MEDICARE"]),
+    recipient: phone(), network: pick(NETWORK_NAMES_BY_WEIGHT), status,
+    content: pick(SAMPLE_MESSAGE_BODIES), segments: pick([1, 1, 1, 2]),
+    submittedAt, latencyMs: status === "pending" ? null : int(380, 4200),
+    failureReason: status === "failed" ? pick(["Handset unreachable", "Number not in service", "Network rejected sender ID"]) : null,
+  };
+});
+
+export const ROUTES = [
+  { id: "rt-mtn", network: "MTN", primaryProvider: "MTN Direct (SMPP)", failoverProvider: "Hubtel Aggregator", enabled: true, tps: 268, tpsCap: 400, latencyMs: 640, deliveryRate: 96.1, health: "healthy" },
+  { id: "rt-telecel", network: "Telecel", primaryProvider: "Telecel Direct (SMPP)", failoverProvider: "Hubtel Aggregator", enabled: true, tps: 94, tpsCap: 180, latencyMs: 910, deliveryRate: 93.4, health: "healthy" },
+  { id: "rt-airteltigo", network: "AirtelTigo", primaryProvider: "AirtelTigo Direct (HTTP)", failoverProvider: "Routee Global", enabled: true, tps: 71, tpsCap: 150, latencyMs: 1480, deliveryRate: 91.8, health: "degraded" },
+  { id: "rt-intl", network: "International", primaryProvider: "Routee Global", failoverProvider: "Infobip", enabled: true, tps: 12, tpsCap: 60, latencyMs: 2200, deliveryRate: 88.5, health: "healthy" },
+];
+export const ROUTE_PROVIDERS = ["MTN Direct (SMPP)", "Telecel Direct (SMPP)", "AirtelTigo Direct (HTTP)", "Hubtel Aggregator", "Routee Global", "Infobip"];
+
+export const FLAGGED_MESSAGES = [
+  { id: "fl1", customer: "GoMart 6", sender: "GOMART", content: "WIN GHS 5,000 today!!! Click bit.ly/xx92 to claim your prize now", reason: "Prize or lottery wording with a shortened link", recipients: 12400, flaggedAt: minsAgo(18) },
+  { id: "fl2", customer: "PayFlow 7", sender: "PAYFLOW", content: "Your account is locked. Verify your PIN at payflow-secure.co to restore access", reason: "Asks for a PIN through an unrecognised link", recipients: 3200, flaggedAt: minsAgo(46) },
+  { id: "fl3", customer: "CityFoods 10", sender: "CITYFOODS", content: "Hot deals!! Reply YES to get loans approved instantly no documents", reason: "Unsolicited loan offer", recipients: 8800, flaggedAt: minsAgo(95) },
+  { id: "fl4", customer: "BrightSchools 3", sender: "BRIGHTSCH", content: "Fees are due Friday. Pay via MoMo 024 000 0000 (Mr Owusu) to avoid penalty", reason: "Payment to a personal number", recipients: 640, flaggedAt: minsAgo(150) },
+];
+export const BLOCKED_KEYWORDS = ["lottery", "jackpot", "bit.ly", "verify your pin", "loan approved", "free money"];
+export const BLOCKED_NUMBERS = [
+  { id: "bn1", number: "+233240001122", reason: "Recipient asked to stop all messages", addedBy: "ama.owusu@nexbridge.tech", added: daysAgo(3) },
+  { id: "bn2", number: "+233209876543", reason: "Reported for fraud by MTN", addedBy: "system", added: daysAgo(11) },
+  { id: "bn3", number: "+233551234000", reason: "Court order", addedBy: "esi.annan@nexbridge.tech", added: daysAgo(40) },
+];
+export const OPT_OUT_TOTAL = 48213;
+
+export const ADMIN_SESSIONS = [
+  { id: "as1", admin: "System Administrator", device: "Chrome on macOS", ip: "41.215.160.12", location: "Accra, Ghana", lastSeen: minsAgo(0), isCurrent: true },
+  { id: "as2", admin: "Ama Owusu", device: "Edge on Windows", ip: "41.218.12.88", location: "Accra, Ghana", lastSeen: minsAgo(22), isCurrent: false },
+  { id: "as3", admin: "Kofi Darko", device: "Safari on iPhone", ip: "154.160.4.201", location: "Kumasi, Ghana", lastSeen: minsAgo(190), isCurrent: false },
+];
+
+export const ADMIN_PERMISSIONS = [
+  { id: "customers.manage", group: "Customers", label: "View and edit customers" },
+  { id: "customers.suspend", group: "Customers", label: "Suspend or delete customers" },
+  { id: "customers.impersonate", group: "Customers", label: "View the app as a customer" },
+  { id: "credits.adjust", group: "Money", label: "Adjust credit balances" },
+  { id: "pricing.edit", group: "Money", label: "Change pricing" },
+  { id: "transactions.refund", group: "Money", label: "Refund transactions" },
+  { id: "senders.review", group: "Trust and safety", label: "Approve sender IDs" },
+  { id: "compliance.review", group: "Trust and safety", label: "Review flagged messages" },
+  { id: "routing.manage", group: "Platform", label: "Change routes and failover" },
+  { id: "platform.pause", group: "Platform", label: "Pause all sending" },
+  { id: "config.edit", group: "Platform", label: "Change configuration" },
+  { id: "admins.manage", group: "Platform", label: "Manage admins and roles" },
+];
+export const ADMIN_ROLES = [
+  { id: "super", name: "Super Admin", description: "Everything, including other admins", permissions: ADMIN_PERMISSIONS.map((permission) => permission.id) },
+  { id: "support", name: "Support Lead", description: "Customer accounts and sender IDs", permissions: ["customers.manage", "customers.impersonate", "credits.adjust", "senders.review"] },
+  { id: "billing", name: "Billing Admin", description: "Money, pricing and refunds", permissions: ["customers.manage", "credits.adjust", "pricing.edit", "transactions.refund"] },
+  { id: "compliance", name: "Compliance", description: "Content review and enforcement", permissions: ["customers.manage", "customers.suspend", "senders.review", "compliance.review", "platform.pause"] },
+];
+
+export const ANNOUNCEMENT_HISTORY = [
+  { id: "an1", title: "Scheduled maintenance on Sunday", severity: "info", audience: "All customers", publishedAt: daysAgo(6), publishedBy: "admin@nexbridge.tech" },
+  { id: "an2", title: "Telecel delivery delays resolved", severity: "success", audience: "All customers", publishedAt: daysAgo(19), publishedBy: "ama.owusu@nexbridge.tech" },
+];
