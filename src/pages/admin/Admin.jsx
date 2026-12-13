@@ -5,14 +5,17 @@ import {
   UserCog, ShieldAlert, Building2, TrendingUp, CheckCircle2, XCircle,
   ArrowLeft, Plus, Save, Ban, Server, Zap, RefreshCw, KeyRound, Download, Eye, Minus,
   User, Wrench, Smartphone, Radio, ShieldCheck, ArrowRight, Layers, Clock,
+  OctagonPause, Play, Check, MessageSquare, Route, Lock,
 } from "lucide-react";
 import { cn } from "../../lib/cn";
 import PageHeader from "../../components/ui/PageHeader";
-import StatCard from "../../components/ui/StatCard";
+import StatCard, { StatGroup } from "../../components/ui/StatCard";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
 import Modal from "../../components/ui/Modal";
+import Confirm from "../../components/ui/Confirm";
+import Tabs from "../../components/ui/Tabs";
 import DataTable from "../../components/ui/DataTable";
 import { Field, Input, Select, Toggle } from "../../components/ui/Field";
 import { useToast } from "../../components/ui/Toast.jsx";
@@ -37,12 +40,68 @@ function downloadCsv(filename, headers, rows) {
   URL.revokeObjectURL(url);
 }
 
+function PauseSendingModal({ open, onClose }) {
+  const { pauseAllSending } = useSystemConfig();
+  const toast = useToast();
+  const [pauseReason, setPauseReason] = useState("");
+  const [confirmationText, setConfirmationText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const isConfirmed = confirmationText.trim().toUpperCase() === "PAUSE";
+  const closeAndReset = () => { setPauseReason(""); setConfirmationText(""); onClose(); };
+  const handleConfirm = async () => {
+    setSaving(true);
+    const res = await pauseAllSending(pauseReason.trim());
+    setSaving(false);
+    if (res?.error) return toast.error(res.error);
+    toast.success("All non-admin sending and orders paused live");
+    closeAndReset();
+  };
+  return (
+    <Modal
+      open={open}
+      onClose={closeAndReset}
+      title="Pause all sending?"
+      subtitle="Immediately pauses customer workspaces, SMS gateway, and reseller APIs."
+      footer={
+        <>
+          <Button variant="outline" onClick={closeAndReset}>Cancel</Button>
+          <Button variant="danger" icon={OctagonPause} loading={saving} disabled={!isConfirmed} onClick={handleConfirm}>
+            Pause sending
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-navy-700">
+          Non-admin customer dashboards and Edge Functions (TxtConnect SMS, Reseller Proxy, and API v2) are paused immediately while Admins retain full control.
+        </p>
+        <Field label="Reason" hint="Shown to customers and recorded in admin_audit_logs.">
+          <Input value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} placeholder="Suspected spam wave or emergency maintenance" />
+        </Field>
+        <Field label={<>Type <span className="font-mono font-semibold">PAUSE</span> to confirm</>}>
+          <Input value={confirmationText} onChange={(e) => setConfirmationText(e.target.value)} autoComplete="off" />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+const QUICK_CONTROLS = [
+  { to: "/admin/messages", icon: MessageSquare, title: "Find a message", description: "Search every SMS & delivery trail" },
+  { to: "/admin/routing", icon: Route, title: "Routing & gateways", description: "Control TxtConnect & reseller routes" },
+  { to: "/admin/compliance", icon: ShieldCheck, title: "Compliance", description: "Blocked phrases, numbers & queue" },
+  { to: "/admin/announcements", icon: Radio, title: "Tell customers", description: "Publish a live banner in the app" },
+  { to: "/admin/security", icon: Lock, title: "Security controls", description: "OTP gate, IP rules & emergencies" },
+  { to: "/admin/roles", icon: KeyRound, title: "Roles & permissions", description: "Configure admin permission matrix" },
+];
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. Admin Overview (/admin) — Pro Executive Operations Command
 // ─────────────────────────────────────────────────────────────────────────────
 export function AdminOverview() {
   const navigate = useNavigate();
-  const { config } = useSystemConfig();
+  const { config, resumeAllSending } = useSystemConfig();
+  const [isPauseModalOpen, setIsPauseModalOpen] = useState(false);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [live, setLive] = useState({
     customers: 0,
@@ -241,6 +300,13 @@ export function AdminOverview() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button as={Link} to="/admin/config" size="sm" icon={SlidersHorizontal}>System Control</Button>
+              {config.maintenance?.enabled ? (
+                <Button size="sm" icon={Play} onClick={resumeAllSending}>Resume sending</Button>
+              ) : (
+                <Button size="sm" variant="outline" className="border-red-400/40 bg-red-500/15 text-red-200 hover:bg-red-500/25" icon={OctagonPause} onClick={() => setIsPauseModalOpen(true)}>
+                  Pause all sending
+                </Button>
+              )}
               <Button size="sm" variant="outline" className="border-white/20 bg-white/10 text-white hover:bg-white/20" icon={User} onClick={() => enterPreview("personal")}>Personal view</Button>
               <Button size="sm" variant="outline" className="border-white/20 bg-white/10 text-white hover:bg-white/20" icon={Building2} onClick={() => enterPreview("organization")}>Org view</Button>
               <Button size="sm" variant="outline" className="border-white/20 bg-white/10 text-white hover:bg-white/20" icon={RefreshCw} loading={loading} onClick={loadLive}>Refresh</Button>
@@ -291,6 +357,23 @@ export function AdminOverview() {
             <p className="text-[11px] text-white/55">{live.waitingOrders} waiting · {live.unverifiedCount} unverified</p>
           </div>
         </dl>
+      </section>
+
+      <PauseSendingModal open={isPauseModalOpen} onClose={() => setIsPauseModalOpen(false)} />
+
+      {/* 6-Tile Quick Controls Launchpad */}
+      <section aria-label="Quick controls" className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card md:grid-cols-3 xl:grid-cols-6">
+        {QUICK_CONTROLS.map((qc) => (
+          <Link key={qc.to} to={qc.to} className="group flex flex-col gap-3 bg-white p-4 transition hover:bg-surface-muted/60">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-night text-gold-300 transition group-hover:scale-105">
+              <qc.icon size={17} />
+            </span>
+            <span>
+              <span className="block text-sm font-medium text-navy-900">{qc.title}</span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-navy-500">{qc.description}</span>
+            </span>
+          </Link>
+        ))}
       </section>
 
       {/* Smart Recommendations Widget */}
@@ -423,13 +506,17 @@ export function AdminOverview() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. Customer Management (/admin/customers) — Account Type, OTP & Suspension
+// 2. Customer Management (/admin/customers) — Bulk Actions + Account Governance
 // ─────────────────────────────────────────────────────────────────────────────
 export function AdminCustomers() {
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const toast = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [filter, setFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -475,7 +562,68 @@ export function AdminCustomers() {
     return rows;
   }, [rows, filter]);
 
+  const allSelected = filtered.length > 0 && filtered.every((r) => selectedIds.includes(r.id));
+  const toggleSelect = (id) => setSelectedIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const toggleAll = () => setSelectedIds(allSelected ? [] : filtered.map((r) => r.id));
+
+  const bulkSetSuspended = async (suspend) => {
+    const targets = rows.filter((r) => selectedIds.includes(r.id) && r.id !== currentUser?.id);
+    if (targets.length === 0) return toast.error("No eligible customer accounts selected");
+    setBulkBusy(true);
+    try {
+      await Promise.all(
+        targets.map((t) =>
+          supabase.rpc("admin_update_customer_account", {
+            p_user_id: t.id,
+            p_suspended: suspend,
+            p_suspended_reason: suspend ? "Bulk suspended by administrator" : "",
+          })
+        )
+      );
+      toast.success(`${targets.length} account${targets.length === 1 ? "" : "s"} ${suspend ? "suspended" : "reactivated"}`);
+      setSelectedIds([]);
+      load();
+    } catch (e) {
+      toast.error(e?.message || "Bulk update failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const exportSelected = () => {
+    const list = rows.filter((r) => selectedIds.includes(r.id));
+    downloadCsv(
+      `nexbridge-customers-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["ID", "Account", "Email", "Phone", "Portal", "OTP Verified", "GHS Balance", "Status", "Joined"],
+      list.map((r) => [r.id, r.org, r.email, r.phone, r.plan, r.phoneVerified ? "Yes" : "No", r.cash, r.status, r.joined])
+    );
+    toast.success(`Exported ${list.length} customer record(s)`);
+  };
+
   const columns = [
+    {
+      key: "select",
+      sortable: false,
+      header: (
+        <input
+          type="checkbox"
+          aria-label="Select all visible customers"
+          checked={allSelected}
+          onChange={toggleAll}
+          className="h-4 w-4 rounded border-line-strong accent-brand-600"
+        />
+      ),
+      render: (r) => (
+        <input
+          type="checkbox"
+          aria-label={`Select ${r.org}`}
+          checked={selectedIds.includes(r.id)}
+          onClick={(e) => e.stopPropagation()}
+          onChange={() => toggleSelect(r.id)}
+          className="h-4 w-4 rounded border-line-strong accent-brand-600"
+        />
+      ),
+    },
     { key: "org", header: "Account", render: (r) => <div><p className="font-medium text-navy-900">{r.org}</p><p className="text-xs text-navy-600">{r.email}</p></div> },
     { key: "plan", header: "Portal Type", render: (r) => <Badge tone={r.plan === "Admin" ? "blue" : r.plan === "Organization" ? "amber" : "navy"}>{r.plan}</Badge> },
     { key: "phoneVerified", header: "Phone OTP", render: (r) => r.role === "admin" ? <Badge tone="blue">Exempt</Badge> : <Badge tone={r.phoneVerified ? "green" : "gray"}>{r.phoneVerified ? "Verified" : "Pending"}</Badge> },
@@ -494,22 +642,34 @@ export function AdminCustomers() {
 
   return (
     <>
-      <PageHeader title="Customer & Account Governance" subtitle="Inspect Personal and Organization accounts, OTP status, wallet float, and suspensions."
+      <PageHeader title="Customer & Account Governance" subtitle="Inspect Personal and Organization accounts, select multiple for bulk actions, or click any row for full controls."
         actions={<Button variant="outline" size="sm" icon={RefreshCw} loading={loading} onClick={load}>Refresh</Button>} />
       <PageRecommendationBanner categories={["growth"]} />
-      <div className="mb-5 grid gap-4 sm:grid-cols-4">
+      <StatGroup columns={4} className="mb-5">
         <StatCard label="Total accounts" value={fmtInt(rows.length)} icon={Users2} tone="brand" />
         <StatCard label="Personal accounts" value={fmtInt(rows.filter((c) => c.role !== "admin" && c.accountType === "personal").length)} icon={User} tone="green" />
         <StatCard label="Organizations" value={fmtInt(rows.filter((c) => c.role !== "admin" && c.accountType === "organization").length)} icon={Building2} tone="amber" />
         <StatCard label="Total wallet float" value={fmtGhs(rows.reduce((a, c) => a + Number(c.cash || 0), 0))} icon={Wallet} tone="navy" />
-      </div>
+      </StatGroup>
+
+      {selectedIds.length > 0 && (
+        <div className="nb-pop-in mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-night px-4 py-2.5 text-sm text-white shadow-lift">
+          <span><strong className="font-semibold">{selectedIds.length}</strong> selected</span>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="night" icon={Download} onClick={exportSelected}>Export CSV</Button>
+            <Button size="sm" variant="night" icon={Check} loading={bulkBusy} onClick={() => bulkSetSuspended(false)}>Reactivate</Button>
+            <Button size="sm" variant="danger" icon={Ban} loading={bulkBusy} onClick={() => bulkSetSuspended(true)}>Suspend</Button>
+            <button onClick={() => setSelectedIds([])} className="px-2 text-[13px] text-white/60 transition hover:text-white">Clear</button>
+          </div>
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {chips.map(([id, label]) => (
           <button
             key={id}
             type="button"
-            onClick={() => setFilter(id)}
+            onClick={() => { setFilter(id); setSelectedIds([]); }}
             className={cn(
               "rounded-full border px-3 py-1 text-xs font-semibold transition",
               filter === id
@@ -527,16 +687,34 @@ export function AdminCustomers() {
   );
 }
 
+function CustomerControlRow({ title, description, children }) {
+  return (
+    <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-navy-900">{title}</p>
+        <p className="mt-0.5 text-[13px] text-navy-500">{description}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </li>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. Customer Details (/admin/customers/:id) — Wallet + Full Account Governance
+// 3. Customer Details (/admin/customers/:id) — 6-Tab Live Control Workspace
 // ─────────────────────────────────────────────────────────────────────────────
 export function AdminCustomerDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user: currentUser } = useAuth();
+  const { startImpersonation, logAdminAction } = useSystemConfig();
   const toast = useToast();
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [activeTab, setActiveTab] = useState("overview");
   const [customer, setCustomer] = useState(null);
   const [ledger, setLedger] = useState([]);
+  const [customerSenders, setCustomerSenders] = useState([]);
+  const [customerKeys, setCustomerKeys] = useState([]);
+  const [customerAudit, setCustomerAudit] = useState([]);
   const [roleUpdating, setRoleUpdating] = useState(false);
   const [govUpdating, setGovUpdating] = useState(false);
 
@@ -550,6 +728,7 @@ export function AdminCustomerDetails() {
   // Suspend modal state
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState("");
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const isSelf = Boolean(currentUser?.id && customer?.id && currentUser.id === customer.id);
 
@@ -561,13 +740,16 @@ export function AdminCustomerDetails() {
     }
     setLoading(true);
     try {
-      const [pRes, wRes, smmRes, smsRes, emailRes, ledRes] = await Promise.all([
+      const [pRes, wRes, smmRes, smsRes, emailRes, ledRes, sidRes, keyRes, audRes] = await Promise.all([
         supabase.from("profiles").select("id, full_name, org_name, email, phone, role, account_type, phone_verified, suspended, suspended_reason, created_at").eq("id", id).maybeSingle(),
         supabase.from("wallets").select("cash_balance").eq("user_id", id).maybeSingle(),
         supabase.from("smm_orders").select("id, sell").eq("user_id", id),
         supabase.from("sms_orders").select("id, sell").eq("user_id", id),
         supabase.from("email_orders").select("id, sell").eq("user_id", id),
-        supabase.from("wallet_ledger").select("id, type, amount, memo, balance_after, created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(20),
+        supabase.from("wallet_ledger").select("id, type, amount, memo, balance_after, ref_type, created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(40),
+        supabase.from("sender_ids").select("id, name, purpose, status, created_at").eq("user_id", id).order("created_at", { ascending: false }),
+        supabase.from("api_keys").select("id, name, prefix, masked, scope, status, last_used_at, created_at").eq("user_id", id).order("created_at", { ascending: false }),
+        supabase.from("admin_audit_logs").select("id, actor_email, action, target, created_at").order("created_at", { ascending: false }).limit(50),
       ]);
 
       const p = pRes.data;
@@ -598,6 +780,10 @@ export function AdminCustomerDetails() {
           status: p.suspended ? "suspended" : "active",
         });
         setLedger(ledRes.data || []);
+        setCustomerSenders(sidRes.data || []);
+        setCustomerKeys(keyRes.data || []);
+        const emailLower = (p.email || "").toLowerCase();
+        setCustomerAudit((audRes.data || []).filter((a) => (a.target || "").toLowerCase().includes(emailLower) || (a.target || "").includes(p.id)));
       }
     } catch (e) {
       toast.error(e?.message || "Failed to load customer");
@@ -650,11 +836,32 @@ export function AdminCustomerDetails() {
     }
   };
 
+  const revokeCustomerKey = async (keyRow) => {
+    if (!supabase) return;
+    try {
+      const { error } = await supabase.from("api_keys").update({ status: "revoked" }).eq("id", keyRow.id);
+      if (error) throw error;
+      await logAdminAction("Revoked customer API key", `${customer.email} (${keyRow.masked || keyRow.prefix})`, { api_key_id: keyRow.id });
+      toast.success(`Revoked API key "${keyRow.name}"`);
+      loadCustomer();
+    } catch (e) {
+      toast.error(e?.message || "Could not revoke key");
+    }
+  };
+
+  const sendPasswordReset = async () => {
+    if (!supabase || !customer?.email) return;
+    const { error } = await supabase.auth.resetPasswordForEmail(customer.email, {
+      redirectTo: `${window.location.origin}/login`,
+    });
+    if (error) return toast.error(error.message);
+    await logAdminAction("Sent password reset email", customer.email);
+    toast.success(`Password reset link sent to ${customer.email}`);
+  };
+
   const applyWalletAdjustment = async () => {
     const val = Number(adjustAmount);
-    if (!Number.isFinite(val) || val <= 0) {
-      return toast.error("Enter a valid GHS amount greater than 0");
-    }
+    if (!Number.isFinite(val) || val <= 0) return toast.error("Enter a valid GHS amount greater than 0");
     const delta = adjustDir === "debit" ? -val : val;
     setAdjusting(true);
     try {
@@ -677,6 +884,12 @@ export function AdminCustomerDetails() {
     } finally {
       setAdjusting(false);
     }
+  };
+
+  const viewAsCustomer = () => {
+    if (!customer) return;
+    startImpersonation(customer);
+    navigate("/app");
   };
 
   if (loading) {
@@ -708,26 +921,70 @@ export function AdminCustomerDetails() {
     );
   }
 
+  const initials = customer.org.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "NB";
+
+  const senderColumns = [
+    { key: "name", header: "Sender ID", render: (r) => <span className="font-mono font-semibold text-navy-900">{r.name}</span> },
+    { key: "purpose", header: "Purpose", render: (r) => <span className="text-navy-700">{r.purpose}</span> },
+    { key: "status", header: "Status", render: (r) => <Badge status={r.status} /> },
+    { key: "created_at", header: "Registered", render: (r) => fmtDate(r.created_at) },
+  ];
+
+  const apiKeyColumns = [
+    { key: "name", header: "Key", render: (r) => <div><p className="font-medium text-navy-900">{r.name}</p><p className="font-mono text-xs text-navy-500">{r.masked || `${r.prefix}••••`}</p></div> },
+    { key: "scope", header: "Scope", render: (r) => <Badge tone="navy">{r.scope || "live"}</Badge> },
+    { key: "last_used_at", header: "Last used", render: (r) => r.last_used_at ? relTime(r.last_used_at) : "Never" },
+    { key: "status", header: "Status", render: (r) => <Badge status={r.status || "active"} /> },
+    { key: "id", header: "", sortable: false, align: "right", render: (r) => r.status !== "revoked" && (
+      <Button size="sm" variant="ghost" icon={Ban} onClick={() => revokeCustomerKey(r)}>Revoke</Button>
+    ) },
+  ];
+
+  const billingColumns = [
+    { key: "created_at", header: "Date", render: (r) => <span className="text-xs text-navy-600">{fmtDateTime(r.created_at)}</span> },
+    { key: "memo", header: "Description", render: (r) => <span className="font-medium text-navy-900">{r.memo || r.type}</span> },
+    { key: "type", header: "Type", render: (r) => <Badge tone={r.type === "debit" ? "red" : "green"}>{r.type}</Badge> },
+    { key: "amount", header: "Amount", align: "right", render: (r) => <span className={cn("font-mono font-semibold", r.type === "debit" ? "text-red-600" : "text-emerald-600")}>{r.type === "debit" ? "-" : "+"}{fmtGhs(r.amount)}</span> },
+    { key: "balance_after", header: "Balance After", align: "right", render: (r) => <span className="font-mono text-xs text-navy-600">{fmtGhs(r.balance_after)}</span> },
+  ];
+
   return (
     <>
-      <PageHeader
-        title={customer.org}
-        subtitle={`${customer.email} · ID ${customer.id.slice(0, 8)}…`}
-        actions={
-          <>
-            <Button as={Link} to="/admin/customers" variant="outline" icon={ArrowLeft}>Back</Button>
-            <Button variant="outline" icon={RefreshCw} onClick={loadCustomer}>Refresh</Button>
-            <Button variant="outline" icon={Wallet} onClick={() => setAdjustOpen(true)}>Adjust wallet</Button>
-            {isSelf ? (
-              <Badge tone="blue">Your admin account</Badge>
+      <Link to="/admin/customers" className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-navy-500 transition hover:text-navy-900">
+        <ArrowLeft size={14} /> All customers
+      </Link>
+
+      <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-night font-display text-lg font-semibold text-gold-300">
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-display text-navy-900">{customer.org}</h1>
+              <Badge status={customer.status} />
+              <Badge tone={customer.role === "admin" ? "blue" : customer.accountType === "organization" ? "amber" : "navy"}>
+                {customer.role === "admin" ? "Admin" : customer.accountType === "organization" ? "Organization" : "Personal"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-[14px] text-navy-500">
+              {customer.email} <span className="text-navy-300">/</span> <span className="font-mono text-[12.5px]">{customer.id.slice(0, 12)}…</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" icon={Eye} onClick={viewAsCustomer}>View as customer</Button>
+          <Button variant="outline" icon={Wallet} onClick={() => setAdjustOpen(true)}>Adjust wallet</Button>
+          {!isSelf && (
+            customer.suspended ? (
+              <Button icon={Play} loading={govUpdating} onClick={() => applyGovernance({ suspended: false, suspended_reason: "" }, "Account reactivated")}>Reactivate</Button>
             ) : (
-              <Button variant={customer.role === "admin" ? "outline" : "primary"} icon={UserCog} loading={roleUpdating} onClick={toggleRole}>
-                {customer.role === "admin" ? "Demote to customer" : "Promote to admin"}
-              </Button>
-            )}
-          </>
-        }
-      />
+              <Button variant="outline" icon={Ban} className="text-red-700 hover:border-red-200 hover:bg-red-50" onClick={() => setSuspendOpen(true)}>Suspend</Button>
+            )
+          )}
+        </div>
+      </div>
 
       {customer.suspended && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
@@ -741,42 +998,56 @@ export function AdminCustomerDetails() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard label="Account Type" value={customer.role === "admin" ? "Admin" : customer.accountType === "organization" ? "Organization" : "Personal"} icon={BadgeCheck} tone="brand" />
+      <StatGroup columns={4}>
+        <StatCard label="Portal Type" value={customer.role === "admin" ? "Admin" : customer.accountType === "organization" ? "Organization" : "Personal"} icon={BadgeCheck} tone="brand" />
         <StatCard label="GHS Balance" value={fmtGhs(customer.cash)} icon={Wallet} tone="navy" />
         <StatCard label="Total orders" value={fmtInt(customer.totalOrders)} icon={Activity} tone="green" />
         <StatCard label="Lifetime spend" value={fmtGhs(customer.totalSpent)} icon={DollarSign} tone="amber" />
-      </div>
+      </StatGroup>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader title="Recent wallet ledger" subtitle="Latest credits, debits, refunds, and admin adjustments" />
-          {ledger.length === 0 ? (
-            <CardBody className="py-8 text-center text-sm text-navy-500">No wallet transactions recorded yet.</CardBody>
-          ) : (
-            <div className="divide-y divide-[#f6f1ea]">
-              {ledger.map((row) => (
-                <div key={row.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-navy-900">{row.memo || row.type}</p>
-                    <p className="text-xs text-navy-500">{fmtDateTime(row.created_at)}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className={cn("font-mono font-semibold", row.type === "debit" ? "text-red-600" : "text-emerald-600")}>
-                      {row.type === "debit" ? "-" : "+"}{fmtGhs(row.amount)}
-                    </p>
-                    <p className="font-mono text-[11px] text-navy-500">Bal {fmtGhs(row.balance_after)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+      <Tabs
+        className="mb-5 mt-7"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "controls", label: "Controls" },
+          { id: "senders", label: "Sender IDs", count: customerSenders.length },
+          { id: "keys", label: "API keys", count: customerKeys.length },
+          { id: "billing", label: "Billing", count: ledger.length },
+          { id: "activity", label: "Activity", count: customerAudit.length },
+        ]}
+      />
 
-        <div className="space-y-5">
+      {activeTab === "overview" && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader title="Recent wallet ledger" subtitle="Latest credits, debits, refunds, and admin adjustments" />
+            {ledger.length === 0 ? (
+              <CardBody className="py-8 text-center text-sm text-navy-500">No wallet transactions recorded yet.</CardBody>
+            ) : (
+              <div className="divide-y divide-[#f6f1ea]">
+                {ledger.slice(0, 8).map((row) => (
+                  <div key={row.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-navy-900">{row.memo || row.type}</p>
+                      <p className="text-xs text-navy-500">{fmtDateTime(row.created_at)}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className={cn("font-mono font-semibold", row.type === "debit" ? "text-red-600" : "text-emerald-600")}>
+                        {row.type === "debit" ? "-" : "+"}{fmtGhs(row.amount)}
+                      </p>
+                      <p className="font-mono text-[11px] text-navy-500">Bal {fmtGhs(row.balance_after)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
           <Card>
             <CardHeader title="Account details" />
-            <CardBody className="space-y-3 text-sm">
+            <dl className="divide-y divide-line-soft border-t border-line text-sm">
               {[
                 ["Contact", customer.contact],
                 ["Organization", customer.org],
@@ -786,77 +1057,138 @@ export function AdminCustomerDetails() {
                 ["Phone OTP", customer.phoneVerified ? "Verified" : "Unverified"],
                 ["Joined", customer.joined ? fmtDate(customer.joined) : "—"],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <span className="text-navy-600">{k}</span>
-                  <span className="truncate font-medium capitalize text-navy-900">{v}</span>
+                <div key={k} className="flex justify-between gap-4 px-5 py-3">
+                  <dt className="text-navy-500">{k}</dt>
+                  <dd className="truncate font-medium capitalize text-navy-900">{v}</dd>
                 </div>
               ))}
-            </CardBody>
+            </dl>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "controls" && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title="Account & Portal Governance" subtitle="Direct audited Postgres overrides" />
+            <ul className="divide-y divide-line-soft border-t border-line">
+              <CustomerControlRow
+                title="Account portal type"
+                description={`Locked as ${customer.accountType}. Switching updates their dashboard & navigation immediately.`}
+              >
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={govUpdating}
+                  onClick={() =>
+                    applyGovernance(
+                      { account_type: customer.accountType === "organization" ? "personal" : "organization" },
+                      `Switched account to ${customer.accountType === "organization" ? "Personal" : "Organization"}`
+                    )
+                  }
+                >
+                  Switch to {customer.accountType === "organization" ? "Personal" : "Organization"}
+                </Button>
+              </CustomerControlRow>
+              <CustomerControlRow
+                title="Phone OTP verification"
+                description={customer.phoneVerified ? "Phone is verified via SMS OTP." : "Account is currently waiting at /verify-phone."}
+              >
+                <Button
+                  size="sm"
+                  variant="outline"
+                  icon={Smartphone}
+                  loading={govUpdating}
+                  onClick={() =>
+                    applyGovernance(
+                      { phone_verified: !customer.phoneVerified },
+                      customer.phoneVerified ? "Phone OTP reset to unverified" : "Phone manually verified by Admin"
+                    )
+                  }
+                >
+                  {customer.phoneVerified ? "Reset OTP" : "Force verify"}
+                </Button>
+              </CustomerControlRow>
+              <CustomerControlRow
+                title="Administrator privileges"
+                description={isSelf ? "Current admin session cannot self-demote." : `Currently ${customer.role}.`}
+              >
+                {isSelf ? (
+                  <Badge tone="blue">Your session</Badge>
+                ) : (
+                  <Button size="sm" variant="outline" icon={UserCog} loading={roleUpdating} onClick={toggleRole}>
+                    {customer.role === "admin" ? "Demote" : "Promote to admin"}
+                  </Button>
+                )}
+              </CustomerControlRow>
+            </ul>
           </Card>
 
           <Card>
-            <CardHeader title="Admin Governance" subtitle="Direct audited account overrides" />
-            <CardBody className="space-y-2.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-between"
-                loading={govUpdating}
-                onClick={() =>
-                  applyGovernance(
-                    { account_type: customer.accountType === "organization" ? "personal" : "organization" },
-                    `Switched account to ${customer.accountType === "organization" ? "Personal" : "Organization"}`
-                  )
-                }
-              >
-                <span>Switch to {customer.accountType === "organization" ? "Personal" : "Organization"}</span>
-                {customer.accountType === "organization" ? <User size={14} /> : <Building2 size={14} />}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-between"
-                loading={govUpdating}
-                onClick={() =>
-                  applyGovernance(
-                    { phone_verified: !customer.phoneVerified },
-                    customer.phoneVerified ? "Phone OTP status reset to unverified" : "Phone manually verified by Admin"
-                  )
-                }
-              >
-                <span>{customer.phoneVerified ? "Reset Phone OTP" : "Force Verify Phone"}</span>
-                <Smartphone size={14} />
-              </Button>
-
-              {!isSelf && (
-                customer.suspended ? (
-                  <Button
-                    variant="subtle"
-                    size="sm"
-                    className="w-full justify-between"
-                    loading={govUpdating}
-                    onClick={() => applyGovernance({ suspended: false, suspended_reason: "" }, "Account reactivated")}
-                  >
-                    <span>Unsuspend account</span>
-                    <CheckCircle2 size={14} />
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full justify-between border-red-200 text-red-700 hover:bg-red-50"
-                    onClick={() => setSuspendOpen(true)}
-                  >
-                    <span>Suspend account</span>
-                    <Ban size={14} />
-                  </Button>
-                )
-              )}
-            </CardBody>
+            <CardHeader title="Sign-in & Safety" subtitle="Act on behalf of this customer" />
+            <ul className="divide-y divide-line-soft border-t border-line">
+              <CustomerControlRow title="View as customer" description="Open their Personal or Organization workspace with an admin return bar.">
+                <Button size="sm" variant="outline" icon={Eye} onClick={viewAsCustomer}>Open</Button>
+              </CustomerControlRow>
+              <CustomerControlRow title="Password reset email" description={`Email ${customer.email} a Supabase recovery link.`}>
+                <Button size="sm" variant="outline" icon={KeyRound} onClick={() => setResetConfirmOpen(true)}>Send reset</Button>
+              </CustomerControlRow>
+              <CustomerControlRow title="Wallet balance adjustment" description="Credit or deduct GHS with full ledger & audit trail.">
+                <Button size="sm" variant="outline" icon={Wallet} onClick={() => setAdjustOpen(true)}>Adjust GHS</Button>
+              </CustomerControlRow>
+            </ul>
           </Card>
+
+          {!isSelf && (
+            <Card className="border-red-200 lg:col-span-2">
+              <ul>
+                <CustomerControlRow
+                  title={customer.suspended ? "Reactivate account" : "Suspend account"}
+                  description={
+                    customer.suspended
+                      ? "Restore workspace sign-in, SMS gateway, and API v2 access."
+                      : "Immediately blocks workspace sign-in, TxtConnect SMS sending, and API v2 orders. Data & wallet are preserved."
+                  }
+                >
+                  {customer.suspended ? (
+                    <Button size="sm" icon={Play} loading={govUpdating} onClick={() => applyGovernance({ suspended: false, suspended_reason: "" }, "Account reactivated")}>
+                      Reactivate
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" icon={Ban} className="text-red-700 hover:border-red-200 hover:bg-red-50" onClick={() => setSuspendOpen(true)}>
+                      Suspend
+                    </Button>
+                  )}
+                </CustomerControlRow>
+              </ul>
+            </Card>
+          )}
         </div>
-      </div>
+      )}
+
+      {activeTab === "senders" && <DataTable columns={senderColumns} rows={customerSenders} searchable={false} emptyIcon={BadgeCheck} emptyTitle="No registered Sender IDs" />}
+      {activeTab === "keys" && <DataTable columns={apiKeyColumns} rows={customerKeys} searchable={false} emptyIcon={KeyRound} emptyTitle="No API keys issued" />}
+      {activeTab === "billing" && <DataTable columns={billingColumns} rows={ledger} searchable={false} emptyIcon={Receipt} emptyTitle="No wallet transactions yet" />}
+      {activeTab === "activity" && (
+        <Card>
+          {customerAudit.length === 0 ? (
+            <CardBody className="py-10 text-center text-sm text-navy-500">No admin audit events recorded for this account yet.</CardBody>
+          ) : (
+            <ul className="divide-y divide-line-soft">
+              {customerAudit.map((ev) => (
+                <li key={ev.id} className="flex items-start gap-3 px-5 py-3 text-sm">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-navy-900">{ev.action}</p>
+                    <p className="truncate font-mono text-[12px] text-navy-500">{ev.actor_email}</p>
+                  </div>
+                  <span className="shrink-0 text-[12.5px] text-navy-500">{relTime(ev.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
       <Modal
         open={adjustOpen}
@@ -895,7 +1227,7 @@ export function AdminCustomerDetails() {
           <>
             <Button variant="outline" onClick={() => setSuspendOpen(false)}>Cancel</Button>
             <Button
-              className="bg-red-600 hover:bg-red-700"
+              variant="danger"
               icon={Ban}
               loading={govUpdating}
               onClick={() => applyGovernance({ suspended: true, suspended_reason: suspendReason.trim() || "Suspended by administrator" }, "Account suspended")}
@@ -909,6 +1241,15 @@ export function AdminCustomerDetails() {
           <Input value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="e.g. Policy violation / pending compliance review" autoFocus />
         </Field>
       </Modal>
+
+      <Confirm
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        title="Send password reset email?"
+        message={`Send a Supabase password recovery link to ${customer.email}?`}
+        confirmLabel="Send reset email"
+        onConfirm={sendPasswordReset}
+      />
     </>
   );
 }

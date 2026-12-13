@@ -23,6 +23,9 @@ import {
   AdminOverview, AdminCustomers, AdminCustomerDetails, AdminPricing, AdminCredits,
   AdminSenders, AdminCampaigns, AdminTransactions, AdminApi, AdminConfig, AdminUsers, AdminAudit,
 } from "../pages/admin/Admin";
+import {
+  AdminMessages, AdminRouting, AdminCompliance, AdminSecurity, AdminAnnouncements, AdminRoles,
+} from "../pages/admin/AdminControl";
 
 export default function App() {
   return (
@@ -94,6 +97,12 @@ export default function App() {
         <Route path="config" element={<AdminConfig />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="audit" element={<AdminAudit />} />
+        <Route path="messages" element={<AdminMessages />} />
+        <Route path="routing" element={<AdminRouting />} />
+        <Route path="compliance" element={<AdminCompliance />} />
+        <Route path="security" element={<AdminSecurity />} />
+        <Route path="announcements" element={<AdminAnnouncements />} />
+        <Route path="roles" element={<AdminRoles />} />
         <Route path="provider" element={<AdminProvider />} />
         <Route path="services" element={<AdminResellerServices />} />
         <Route path="reseller-orders" element={<AdminResellerOrders />} />

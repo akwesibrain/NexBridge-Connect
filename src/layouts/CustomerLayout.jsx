@@ -38,7 +38,7 @@ function moduleForRoute(path) {
 
 export default function CustomerLayout() {
   const { user, loading, logout } = useAuth();
-  const { config } = useSystemConfig();
+  const { config, impersonation, endImpersonation } = useSystemConfig();
   const navigate = useNavigate();
   const location = useLocation();
   const [adminPreviewType, setAdminPreviewType] = useState(() => {
@@ -46,12 +46,12 @@ export default function CustomerLayout() {
   });
   const [dismissedMsg, setDismissedMsg] = useState("");
 
-  const isAdminPreview = user?.role === "admin" && (() => {
+  const isAdminPreview = user?.role === "admin" && (Boolean(impersonation) || (() => {
     try { return sessionStorage.getItem("nxb.admin.customer_view") === "1"; } catch { return false; }
-  })();
+  })());
 
   const isOrgMode = user?.role === "admin"
-    ? adminPreviewType === "organization"
+    ? (impersonation ? impersonation.accountType === "organization" : adminPreviewType === "organization")
     : user?.account_type === "organization";
 
   const modules = config.modules || {};
@@ -174,8 +174,10 @@ export default function CustomerLayout() {
   };
 
   const returnToAdmin = () => {
+    const cid = impersonation?.customerId;
+    endImpersonation();
     try { sessionStorage.removeItem("nxb.admin.customer_view"); } catch { /* ignore */ }
-    navigate("/admin");
+    navigate(cid ? `/admin/customers/${cid}` : "/admin");
   };
 
   // Global Broadcast Announcement visibility
@@ -191,13 +193,13 @@ export default function CustomerLayout() {
   const annToneClasses =
     ann.tone === "warning"
       ? "border-amber-200 bg-amber-50 text-amber-950"
-      : ann.tone === "promo"
+      : ann.tone === "promo" || ann.tone === "success"
         ? "border-emerald-200 bg-emerald-50 text-emerald-950"
         : "border-brand-200 bg-brand-50 text-brand-950";
 
   return (
     <DashboardShell nav={filteredNav} variant="customer">
-      {isAdminPreview && (
+      {isAdminPreview && !impersonation && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-xs text-brand-900">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 font-medium">
@@ -246,7 +248,10 @@ export default function CustomerLayout() {
         <div className={cn("mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs", annToneClasses)}>
           <div className="flex min-w-0 items-center gap-2.5">
             <Megaphone size={15} className="shrink-0" />
-            <p className="font-medium leading-snug">{ann.message}</p>
+            <p className="font-medium leading-snug">
+              {ann.title ? <><strong className="font-semibold">{ann.title}.</strong>{" "}</> : null}
+              {ann.message}
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {ann.cta_label && ann.cta_url && (

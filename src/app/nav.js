@@ -5,6 +5,7 @@ import {
   KeyRound, BookOpen, ScrollText, Webhook, User, Building2, Bell, Lock,
   ShieldAlert, Server, SlidersHorizontal, Gauge, UserCog, Megaphone, DollarSign,
   Rocket, ListOrdered, RefreshCw, Smartphone, MailCheck, PlugZap, PackageSearch, ShoppingBag, Sparkles, Gift,
+  Route, Radio,
 } from "lucide-react";
 
 // Personal account navigation — focused on live smmlockedin.com API v2 features
@@ -70,27 +71,37 @@ export const CUSTOMER_NAV = [
 ];
 
 export const ADMIN_NAV = [
-  { group: "Command Center", defaultOpen: true, items: [
+  { group: "Overview", defaultOpen: true, items: [
     { to: "/admin", label: "Overview", icon: Gauge, end: true },
-    { to: "/admin/config", label: "System Control", icon: SlidersHorizontal, badge: "Pro" },
     { to: "/admin/recommendations", label: "Recommendations", icon: Sparkles, badge: "Smart" },
   ]},
-  { group: "Accounts & Governance", defaultOpen: true, items: [
+  { group: "Customers", defaultOpen: true, items: [
     { to: "/admin/customers", label: "Customers", icon: Users2 },
     { to: "/admin/senders", label: "Sender IDs", icon: BadgeCheck },
     { to: "/admin/credits", label: "Wallets & Credits", icon: Wallet },
-    { to: "/admin/users", label: "Admin Users", icon: UserCog },
   ]},
-  { group: "Reseller & Pricing", defaultOpen: true, items: [
+  { group: "Traffic & Reseller", defaultOpen: true, items: [
+    { to: "/admin/messages", label: "Message log", icon: MessageSquare },
+    { to: "/admin/routing", label: "Routing", icon: Route },
     { to: "/admin/provider", label: "Provider & Health", icon: PlugZap, badge: "Live" },
     { to: "/admin/services", label: "Services & Markup", icon: PackageSearch },
-    { to: "/admin/pricing", label: "SMS Pricing", icon: DollarSign },
     { to: "/admin/reseller-orders", label: "Reseller Orders", icon: ShoppingBag },
-  ]},
-  { group: "Monitoring & Audit", defaultOpen: false, items: [
     { to: "/admin/campaigns", label: "Outbound SMS", icon: Megaphone },
-    { to: "/admin/transactions", label: "Transactions", icon: Receipt },
     { to: "/admin/api", label: "API Monitoring", icon: Activity },
+  ]},
+  { group: "Trust and safety", defaultOpen: true, items: [
+    { to: "/admin/compliance", label: "Compliance", icon: ShieldCheck },
+    { to: "/admin/security", label: "Platform security", icon: Lock },
+  ]},
+  { group: "Revenue", defaultOpen: true, items: [
+    { to: "/admin/transactions", label: "Transactions", icon: Receipt },
+    { to: "/admin/pricing", label: "SMS Pricing", icon: DollarSign },
+  ]},
+  { group: "System", defaultOpen: true, items: [
+    { to: "/admin/announcements", label: "Announcements", icon: Radio },
+    { to: "/admin/config", label: "System Control", icon: SlidersHorizontal, badge: "Pro" },
+    { to: "/admin/users", label: "Admin Users", icon: UserCog },
+    { to: "/admin/roles", label: "Roles and permissions", icon: KeyRound },
     { to: "/admin/audit", label: "Audit Logs", icon: ShieldAlert },
   ]},
 ];

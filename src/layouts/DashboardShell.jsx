@@ -4,6 +4,7 @@ import {
   Menu, X, Search, Bell, ChevronDown, LogOut, PanelLeftClose, PanelLeft, LifeBuoy, User, CheckCheck,
   ChevronsUpDown, Plus, CornerDownLeft, ChevronRight, Send, Building2, Users2, Lock,
   Code2, KeyRound, BookOpen, ScrollText, Webhook, Sun, Moon, Palette, Check, Trash2, Eye, ShieldCheck,
+  OctagonPause,
 } from "lucide-react";
 import { Logo, BrandMark } from "../brand/Logo";
 import Modal from "../components/ui/Modal";
@@ -14,8 +15,49 @@ import { cn } from "../lib/cn";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../lib/theme.jsx";
 import { useWallet } from "../lib/wallet.jsx";
+import { useSystemConfig } from "../lib/systemConfig.jsx";
 import { fmtGhs, relTime } from "../lib/format";
 import { ACTIVITY } from "../data/mock";
+
+function PlatformBanners({ isAdmin }) {
+  const { config, impersonation, endImpersonation, resumeAllSending } = useSystemConfig();
+  const navigate = useNavigate();
+  const isPaused = Boolean(config.maintenance?.enabled);
+
+  const exitImpersonation = () => {
+    const cid = impersonation?.customerId;
+    endImpersonation();
+    navigate(cid ? `/admin/customers/${cid}` : "/admin/customers");
+  };
+
+  return (
+    <>
+      {impersonation && !isAdmin && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 bg-gold-400 px-4 py-2 text-[13px] text-night lg:px-8">
+          <span className="flex items-center gap-2">
+            <Eye size={15} />
+            Viewing as <strong className="font-semibold">{impersonation.customerName}</strong> ({impersonation.accountType}). Admin preview actions are logged.
+          </span>
+          <button onClick={exitImpersonation} className="rounded-lg bg-night px-3 py-1 text-[12.5px] font-semibold text-white transition hover:bg-night-800">
+            Return to admin console
+          </button>
+        </div>
+      )}
+      {isPaused && isAdmin && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 bg-red-700 px-4 py-2 text-[13px] text-white lg:px-8">
+          <span className="flex items-center gap-2">
+            <OctagonPause size={15} />
+            All sending &amp; non-admin access is paused{config.maintenance?.paused_since ? ` since ${relTime(config.maintenance.paused_since)}` : ""}
+            {config.maintenance?.message ? `: ${config.maintenance.message}` : "."}
+          </span>
+          <button onClick={resumeAllSending} className="rounded-lg bg-white px-3 py-1 text-[12.5px] font-semibold text-red-800 transition hover:bg-red-50">
+            Resume sending
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
 
 // Flatten grouped nav into searchable entries, used by breadcrumbs and the palette.
 const flattenNavigation = (navigationGroups) =>
@@ -638,6 +680,8 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
             </div>
           </div>
         </header>
+
+        <PlatformBanners isAdmin={isAdmin} />
 
         <main className="nb-scroll relative flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1360px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">{children}</div>
