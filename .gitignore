@@ -5,6 +5,7 @@ dist
 .env.local
 .env.*.local
 supabase/.temp
+.vercel
 
 # design-process screenshots (keep DIRECTION.md / CRITIQUE.md, skip the heavy PNGs)
 .design/shots/
