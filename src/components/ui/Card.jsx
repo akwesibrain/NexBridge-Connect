@@ -1,18 +1,21 @@
 import { cn } from "../../lib/cn";
-export function Card({ className, children, ...p }) {
-  return <div className={cn("nb-card", className)} {...p}>{children}</div>;
+
+export function Card({ className, children, ...rest }) {
+  return <div className={cn("nb-card", className)} {...rest}>{children}</div>;
 }
+
 export function CardHeader({ title, subtitle, action, className }) {
   return (
-    <div className={cn("flex items-start justify-between gap-4 border-b border-[#f3ece3] px-5 py-4", className)}>
-      <div>
-        <h3 className="text-sm font-semibold text-navy-900">{title}</h3>
-        {subtitle && <p className="mt-0.5 text-xs text-navy-600">{subtitle}</p>}
+    <div className={cn("flex items-start justify-between gap-4 px-5 pb-3 pt-4", className)}>
+      <div className="min-w-0">
+        <h3 className="font-sans text-[15px] font-semibold tracking-[-0.01em] text-navy-900">{title}</h3>
+        {subtitle && <p className="mt-0.5 text-[13px] text-navy-500">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
+
 export function CardBody({ className, children }) {
-  return <div className={cn("p-5", className)}>{children}</div>;
+  return <div className={cn("nb-card-body px-5 pb-5 pt-1", className)}>{children}</div>;
 }

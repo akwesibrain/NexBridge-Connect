@@ -4,17 +4,62 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./app/App";
 import { AuthProvider } from "./lib/auth.jsx";
+import { ThemeProvider, PREFS_STORAGE_KEY } from "./lib/theme.jsx";
+import { SystemConfigProvider } from "./lib/systemConfig.jsx";
 import { ToastProvider } from "./components/ui/Toast.jsx";
+import { WalletProvider } from "./lib/wallet.jsx";
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: 32, maxWidth: 640, margin: "40px auto", fontFamily: "system-ui, sans-serif" }}>
+          <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Something went wrong</h2>
+          <pre style={{ background: "#121c1b", color: "#f5d488", padding: 16, borderRadius: 12, overflow: "auto", fontSize: 12 }}>
+            {String(this.state.error?.stack || this.state.error?.message || this.state.error)}
+          </pre>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <button onClick={() => window.location.reload()} style={{ padding: "8px 16px", borderRadius: 8, background: "#0d6b5b", color: "#fff", border: 0, cursor: "pointer" }}>
+              Reload page
+            </button>
+            <button
+              onClick={() => { try { localStorage.removeItem(PREFS_STORAGE_KEY); } catch {} window.location.reload(); }}
+              style={{ padding: "8px 16px", borderRadius: 8, background: "#e5e8e6", color: "#121c1b", border: 0, cursor: "pointer" }}
+            >
+              Reset appearance &amp; reload
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <ThemeProvider>
+          <SystemConfigProvider>
+            <AuthProvider>
+              <ToastProvider>
+                <WalletProvider>
+                  <App />
+                </WalletProvider>
+              </ToastProvider>
+            </AuthProvider>
+          </SystemConfigProvider>
+        </ThemeProvider>
+      </BrowserRouter>
+    </AppErrorBoundary>
   </React.StrictMode>
 );
 

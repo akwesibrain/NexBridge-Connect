@@ -4,73 +4,104 @@ import {
   IdCard, ShieldCheck, Activity, History, LineChart, CreditCard, Receipt, Tag,
   KeyRound, BookOpen, ScrollText, Webhook, User, Building2, Bell, Lock,
   ShieldAlert, Server, SlidersHorizontal, Gauge, UserCog, Megaphone, DollarSign,
+  Rocket, ListOrdered, RefreshCw, Smartphone, MailCheck, PlugZap, PackageSearch, ShoppingBag, Sparkles, Gift,
+  Route, Radio,
 } from "lucide-react";
 
-// Customer app navigation — grouped modules for the collapsible sidebar.
+// Personal account navigation — focused on live smmlockedin.com API v2 features
+// (SMM Growth, SMS Numbers, Email Codes), Quick SMS, and GHS Wallet.
+export const PERSONAL_NAV = [
+  { group: "Personal Hub", defaultOpen: true, items: [
+    { to: "/app", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { to: "/app/store", label: "Digital store", icon: ShoppingBag, badge: "New" },
+    { to: "/app/rewards", label: "Rewards", icon: Gift, badge: "New" },
+  ]},
+  { group: "SMS Messaging", defaultOpen: true, items: [
+    { to: "/app/quick-sms", label: "Send SMS", icon: Send },
+    { to: "/app/bulk-sms", label: "Bulk SMS", icon: Layers },
+    { to: "/app/senders", label: "Sender IDs", icon: IdCard },
+    { to: "/app/history", label: "Message history", icon: History },
+  ]},
+  { group: "SMM Growth", defaultOpen: true, items: [
+    { to: "/app/growth", label: "New SMM order", icon: Rocket, end: true, badge: "Live" },
+    { to: "/app/growth/orders", label: "My orders", icon: ListOrdered },
+    { to: "/app/growth/refills", label: "Refills", icon: RefreshCw, badge: "Live" },
+  ]},
+  { group: "Verifications", defaultOpen: true, items: [
+    { to: "/app/verify/sms", label: "SMS numbers", icon: Smartphone, badge: "Live" },
+    { to: "/app/verify/email", label: "Email codes", icon: MailCheck, badge: "Live" },
+  ]},
+  { group: "Wallet & Pricing", defaultOpen: true, items: [
+    { to: "/app/wallet", label: "GHS Wallet", icon: Wallet },
+    { to: "/app/pricing", label: "SMS Pricing", icon: Tag },
+    { to: "/app/transactions", label: "Transactions", icon: Receipt },
+  ]},
+];
+
+// Organization account navigation — streamlined for business Bulk SMS, Audience, Sender IDs & Analytics.
+// Personal-only modules (SMM Growth, Refills, SMS Numbers, Email Codes, Digital Store) are excluded.
 export const CUSTOMER_NAV = [
-  { group: "Overview", items: [
+  { group: "Overview", defaultOpen: true, items: [
     { to: "/app", label: "Dashboard", icon: LayoutDashboard, end: true },
   ]},
-  { group: "Messaging", items: [
-    { to: "/app/messaging", label: "Overview", icon: MessageSquare },
+  { group: "Messaging", defaultOpen: true, items: [
     { to: "/app/quick-sms", label: "Quick SMS", icon: Send },
     { to: "/app/bulk-sms", label: "Bulk SMS", icon: Layers },
     { to: "/app/campaigns", label: "Campaigns", icon: Megaphone },
-    { to: "/app/scheduled", label: "Scheduled", icon: CalendarClock },
     { to: "/app/templates", label: "Templates", icon: FileText },
   ]},
-  { group: "Contacts", items: [
-    { to: "/app/contacts", label: "All Contacts", icon: Contact },
-    { to: "/app/groups", label: "Contact Groups", icon: Users2 },
-    { to: "/app/import", label: "Import", icon: Upload },
-    { to: "/app/export", label: "Export", icon: Download },
+  { group: "Audience", defaultOpen: true, items: [
+    { to: "/app/contacts", label: "Contacts", icon: Contact },
+    { to: "/app/groups", label: "Contact groups", icon: Users2 },
+    { to: "/app/import", label: "Import CSV", icon: Upload },
+    { to: "/app/export", label: "Export CSV", icon: Download },
   ]},
-  { group: "Sender IDs", items: [
+  { group: "Sender IDs", defaultOpen: true, items: [
     { to: "/app/senders", label: "Sender IDs", icon: IdCard },
   ]},
-  { group: "Analytics", items: [
-    { to: "/app/reports", label: "Delivery Reports", icon: BarChart3 },
-    { to: "/app/history", label: "Message History", icon: History },
-    { to: "/app/campaign-analytics", label: "Campaign Analytics", icon: LineChart },
+  { group: "Analytics", defaultOpen: true, items: [
+    { to: "/app/reports", label: "Delivery reports", icon: BarChart3 },
+    { to: "/app/history", label: "Message history", icon: History },
   ]},
-  { group: "Finance", items: [
-    { to: "/app/wallet", label: "SMS Wallet", icon: Wallet },
-    { to: "/app/buy-credits", label: "Buy Credits", icon: CreditCard },
+  { group: "Finance", defaultOpen: true, items: [
+    { to: "/app/wallet", label: "GHS Wallet", icon: Wallet },
+    { to: "/app/pricing", label: "SMS Pricing", icon: Tag },
     { to: "/app/transactions", label: "Transactions", icon: Receipt },
-    { to: "/app/pricing", label: "Pricing", icon: Tag },
-  ]},
-  { group: "Developers", items: [
-    { to: "/app/developers", label: "API Overview", icon: Code2 },
-    { to: "/app/api-keys", label: "API Keys", icon: KeyRound },
-    { to: "/app/api-docs", label: "Documentation", icon: BookOpen },
-    { to: "/app/api-logs", label: "API Logs", icon: ScrollText },
-    { to: "/app/webhooks", label: "Webhooks", icon: Webhook },
-  ]},
-  { group: "Account", items: [
-    { to: "/app/profile", label: "Profile", icon: User },
-    { to: "/app/organization", label: "Organization", icon: Building2 },
-    { to: "/app/team", label: "Team Members", icon: Users2 },
-    { to: "/app/notifications", label: "Notifications", icon: Bell },
-    { to: "/app/security", label: "Security", icon: Lock },
   ]},
 ];
 
 export const ADMIN_NAV = [
-  { group: "Administration", items: [
+  { group: "Overview", defaultOpen: true, items: [
     { to: "/admin", label: "Overview", icon: Gauge, end: true },
-    { to: "/admin/customers", label: "Customers", icon: Users2 },
-    { to: "/admin/pricing", label: "SMS Pricing", icon: DollarSign },
-    { to: "/admin/credits", label: "Credit Management", icon: Wallet },
-    { to: "/admin/senders", label: "Sender IDs", icon: BadgeCheck },
+    { to: "/admin/recommendations", label: "Recommendations", icon: Sparkles, badge: "Smart" },
   ]},
-  { group: "Monitoring", items: [
-    { to: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
-    { to: "/admin/transactions", label: "Transactions", icon: Receipt },
+  { group: "Customers", defaultOpen: true, items: [
+    { to: "/admin/customers", label: "Customers", icon: Users2 },
+    { to: "/admin/senders", label: "Sender IDs", icon: BadgeCheck },
+    { to: "/admin/credits", label: "Wallets & Credits", icon: Wallet },
+  ]},
+  { group: "Traffic & Reseller", defaultOpen: true, items: [
+    { to: "/admin/messages", label: "Message log", icon: MessageSquare },
+    { to: "/admin/routing", label: "Routing", icon: Route },
+    { to: "/admin/provider", label: "Provider & Health", icon: PlugZap, badge: "Live" },
+    { to: "/admin/services", label: "Services & Markup", icon: PackageSearch },
+    { to: "/admin/reseller-orders", label: "Reseller Orders", icon: ShoppingBag },
+    { to: "/admin/campaigns", label: "Outbound SMS", icon: Megaphone },
     { to: "/admin/api", label: "API Monitoring", icon: Activity },
   ]},
-  { group: "System", items: [
-    { to: "/admin/config", label: "Configuration", icon: SlidersHorizontal },
+  { group: "Trust and safety", defaultOpen: true, items: [
+    { to: "/admin/compliance", label: "Compliance", icon: ShieldCheck },
+    { to: "/admin/security", label: "Platform security", icon: Lock },
+  ]},
+  { group: "Revenue", defaultOpen: true, items: [
+    { to: "/admin/transactions", label: "Transactions", icon: Receipt },
+    { to: "/admin/pricing", label: "SMS Pricing", icon: DollarSign },
+  ]},
+  { group: "System", defaultOpen: true, items: [
+    { to: "/admin/announcements", label: "Announcements", icon: Radio },
+    { to: "/admin/config", label: "System Control", icon: SlidersHorizontal, badge: "Pro" },
     { to: "/admin/users", label: "Admin Users", icon: UserCog },
+    { to: "/admin/roles", label: "Roles and permissions", icon: KeyRound },
     { to: "/admin/audit", label: "Audit Logs", icon: ShieldAlert },
   ]},
 ];
