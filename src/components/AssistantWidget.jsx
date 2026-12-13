@@ -23,6 +23,17 @@ const CUSTOMER = {
   fallback: "I can help with sending SMS, campaigns, delivery reports, contacts, sender IDs, credits and the API. Try asking about one of those.",
 };
 
+const PUBLIC = {
+  greeting: "Hi! I'm the Nexbridge assistant. I can help you explore our services, check pricing or get started. What would you like to know?",
+  suggestions: ["See pricing", "Create an account", "Sign in"],
+  intents: [
+    { k: ["price", "pricing", "cost", "credit"], t: "Explore our pricing and available packages.", a: { label: "See pricing", to: "/pricing" } },
+    { k: ["account", "register", "start", "sign up"], t: "Create a Personal or Organization account to get started.", a: { label: "Create an account", to: "/register" } },
+    { k: ["login", "log in", "sign in", "dashboard"], t: "Sign in to access your workspace.", a: { label: "Sign in", to: "/login" } },
+  ],
+  fallback: "Nexbridge offers SMS messaging, verification services and digital services. Ask about pricing, creating an account or signing in.",
+};
+
 const ADMIN = {
   greeting: "Hi! I'm the admin assistant. I can help with approvals, customers, pricing, transactions and platform health. What do you need?",
   suggestions: ["Pending sender approvals", "Find a customer", "View revenue", "Check platform status"],
@@ -47,7 +58,7 @@ function reply(text, cfg) {
 }
 
 export default function AssistantWidget({ variant = "customer" }) {
-  const cfg = variant === "admin" ? ADMIN : CUSTOMER;
+  const cfg = variant === "admin" ? ADMIN : variant === "public" ? PUBLIC : CUSTOMER;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -55,6 +66,9 @@ export default function AssistantWidget({ variant = "customer" }) {
   const [msgs, setMsgs] = useState([{ role: "bot", t: cfg.greeting }]);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
+  const replyTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(replyTimer.current), []);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -73,7 +87,7 @@ export default function AssistantWidget({ variant = "customer" }) {
     setMsgs((m) => [...m, { role: "user", t: q }]);
     setInput("");
     setTyping(true);
-    setTimeout(() => {
+    replyTimer.current = setTimeout(() => {
       setTyping(false);
       setMsgs((m) => [...m, { role: "bot", ...reply(q, cfg) }]);
     }, 650);
@@ -84,27 +98,30 @@ export default function AssistantWidget({ variant = "customer" }) {
       {/* Launcher */}
       <button
         onClick={() => setOpen((o) => !o)}
-        aria-label={open ? "Close assistant" : "Open assistant"}
+        aria-label={open ? "Close assistant" : "Open assistant, online"}
+        aria-expanded={open}
+        aria-controls="nexbridge-assistant"
         className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-brand-600 text-white shadow-pop transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2">
         {open ? <X size={22} /> : <MessageSquare size={22} />}
+        <span aria-hidden="true" className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500" />
       </button>
 
       {/* Panel */}
       {open && (
-        <div role="dialog" aria-label="Nexbridge assistant"
+        <div id="nexbridge-assistant" role="dialog" aria-label="Nexbridge assistant"
           className="fixed bottom-24 right-5 z-40 flex h-[480px] max-h-[calc(100vh-7rem)] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-[#efe7dd] bg-white shadow-pop">
           {/* header */}
           <div className="flex items-center gap-3 border-b border-[#efe7dd] bg-surface-muted px-4 py-3">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-600 text-white"><Bot size={18} /></span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-navy-900">Nexbridge Assistant</p>
-              <p className="text-[11px] text-navy-500">Demo assistant · answers are simulated</p>
+              <p className="flex items-center gap-1.5 text-[11px] text-navy-500"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />Online - Automated assistant</p>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-lg p-1.5 text-navy-500 hover:bg-surface-sunken hover:text-navy-700"><X size={16} /></button>
           </div>
 
           {/* messages */}
-          <div ref={scrollRef} className="nb-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4">
+          <div ref={scrollRef} role="log" aria-live="polite" aria-relevant="additions" className="nb-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {msgs.map((m, i) => (
               <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
                 <div className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed",

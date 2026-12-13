@@ -7,7 +7,6 @@ import {
   OctagonPause,
 } from "lucide-react";
 import { Logo, BrandMark } from "../brand/Logo";
-import AssistantWidget from "../components/AssistantWidget";
 import Modal from "../components/ui/Modal";
 import Button from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Field";
@@ -689,7 +688,6 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
         </main>
       </div>
 
-      <AssistantWidget variant={variant} />
       <CommandPalette isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} flatNavigation={flatNavigation} />
 
       <Modal

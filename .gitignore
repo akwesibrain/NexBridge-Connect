@@ -9,3 +9,6 @@ supabase/.temp
 
 # design-process screenshots (keep DIRECTION.md / CRITIQUE.md, skip the heavy PNGs)
 .design/shots/
+
+# Interrupted local dependency installs
+node_modules.incomplete-*/
