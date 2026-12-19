@@ -14,6 +14,7 @@ import DeltaFlow from "../../components/DeltaFlow";
 import PersonalLiveHub from "../../components/PersonalLiveHub";
 import { AreaTrend } from "../../components/charts/Charts";
 import { useToast } from "../../components/ui/Toast.jsx";
+import { useSystemConfig } from "../../lib/systemConfig.jsx";
 import { useAuth } from "../../lib/auth.jsx";
 import { useTheme } from "../../lib/theme.jsx";
 import { useWallet } from "../../lib/wallet.jsx";
@@ -49,12 +50,17 @@ export default function Dashboard() {
     window.addEventListener("nxb:admin-preview-change", onPreview);
     return () => window.removeEventListener("nxb:admin-preview-change", onPreview);
   }, []);
-  const isOrgMode = user?.role === "admin"
-    ? adminPreviewMode === "organization"
-    : user?.account_type === "organization";
-  const orgName = (user?.org_name || "").trim() || "Your Organization";
+  const { impersonation } = useSystemConfig();
+  const viewedCustomer = user?.role === "admin" ? impersonation : null;
+  const isOrgMode = viewedCustomer
+    ? viewedCustomer.accountType === "organization"
+    : user?.role === "admin"
+      ? adminPreviewMode === "organization"
+      : user?.account_type === "organization";
+  const orgName = viewedCustomer?.customerName || (user?.org_name || "").trim() || "Your Organization";
   const personalLabel = null;
-  const { cash, ledger, loading: walletLoading } = useWallet();
+  const { cash: ownWalletCash, ledger, loading: walletLoading } = useWallet();
+  const cash = viewedCustomer ? viewedCustomer.cash : ownWalletCash;
   const smmOrders = useHistory("smm");
   const smsOrders = useHistory("sms");
   const emailOrders = useHistory("email");
@@ -182,7 +188,8 @@ export default function Dashboard() {
   );
 
   const totalOrders = smmOrders.length + smsOrders.length + emailOrders.length;
-  const firstName = (user?.full_name || user?.name || "").split(" ")[0] || "there";
+  const viewedPersonalName = viewedCustomer && !isOrgMode ? viewedCustomer.customerName : "";
+  const firstName = (viewedPersonalName || user?.full_name || user?.name || "").split(" ")[0] || "there";
 
   // 7-day spend & order pulse series
   const pulse7d = useMemo(() => {
@@ -391,7 +398,7 @@ export default function Dashboard() {
           </h1>
           <p className="mt-2.5 max-w-[46ch] text-[15px] leading-relaxed text-white/65">
             {isOrgMode
-              ? `Signed in as ${firstName}. Run bulk SMS campaigns, manage branded sender IDs, and track team messaging from one shared GHS wallet.`
+              ? `${viewedCustomer ? "Admin preview of this workspace." : `Signed in as ${firstName}.`} Run bulk SMS campaigns, manage branded sender IDs, and track team messaging from one shared GHS wallet.`
               : "Send quick SMS, grab instant foreign SMS numbers or disposable email codes, and launch social growth orders from your GHS wallet."}
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">

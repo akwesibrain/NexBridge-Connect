@@ -178,8 +178,9 @@ function CommandPalette({ isOpen, onClose, flatNavigation }) {
   );
 }
 
-function CreditMeter({ light = false }) {
-  const { cash } = useWallet();
+function CreditMeter({ light = false, balanceOverride = null }) {
+  const { cash: ownWalletCash } = useWallet();
+  const cash = balanceOverride ?? ownWalletCash;
   return (
     <div className={cn("rounded-xl border p-3.5", light ? "border-line bg-surface-muted" : "border-white/10 bg-white/[0.04]")}>
       <div className="flex items-baseline justify-between">
@@ -265,22 +266,30 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
     return () => window.removeEventListener("nxb:admin-preview-change", onPreview);
   }, []);
 
-  const canSwitchAccounts = !isAdmin && user?.role === "admin";
+  const { impersonation } = useSystemConfig();
+  const viewedCustomer = !isAdmin && user?.role === "admin" ? impersonation : null;
+  const canSwitchAccounts = !isAdmin && user?.role === "admin" && !viewedCustomer;
   const isOrgMode = !isAdmin && (
-    user?.role === "admin"
-      ? adminPreviewMode === "organization"
-      : user?.account_type === "organization"
+    viewedCustomer
+      ? viewedCustomer.accountType === "organization"
+      : user?.role === "admin"
+        ? adminPreviewMode === "organization"
+        : user?.account_type === "organization"
   );
   const displayAccountName = isAdmin
     ? "Nexbridge Operations"
-    : isOrgMode
-      ? (orgName || "Organization")
-      : (user?.full_name || user?.name || "Personal");
+    : viewedCustomer
+      ? viewedCustomer.customerName
+      : isOrgMode
+        ? (orgName || "Organization")
+        : (user?.full_name || user?.name || "Personal");
   const displayAccountInitials = isAdmin
     ? "NX"
-    : isOrgMode
-      ? makeIni(orgName || "ORG")
-      : (user?.initials || "NB");
+    : viewedCustomer
+      ? makeIni(viewedCustomer.customerName)
+      : isOrgMode
+        ? makeIni(orgName || "ORG")
+        : (user?.initials || "NB");
 
   const openAddModal = (defaultType = "organization") => {
     setNewAccName("");
@@ -411,7 +420,7 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
                   {displayAccountName}
                 </span>
                 <span className={cn("block truncate text-[11.5px]", adaptiveLightSidebar ? "text-navy-500" : "text-white/45")}>
-                  {isAdmin ? "Admin console" : isOrgMode ? "Organization account" : "Personal account"}
+                  {isAdmin ? "Admin console" : viewedCustomer ? `Viewing as customer · ${isOrgMode ? "Org" : "Personal"}` : isOrgMode ? "Organization account" : "Personal account"}
                 </span>
               </span>
             </div>
@@ -480,7 +489,7 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
       <SidebarNavigation navigationGroups={navigationGroups} isCollapsed={isSidebarCollapsed} light={adaptiveLightSidebar} onNavigate={() => setIsMobileSidebarOpen(false)} />
 
       <div className={cn("space-y-2 border-t p-3", adaptiveLightSidebar ? "border-line" : "border-white/[0.07]")}>
-        {!isAdmin && !isSidebarCollapsed && <CreditMeter light={adaptiveLightSidebar} />}
+        {!isAdmin && !isSidebarCollapsed && <CreditMeter light={adaptiveLightSidebar} balanceOverride={viewedCustomer ? viewedCustomer.cash : null} />}
         <button onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
           className={cn("hidden w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition lg:flex",
             adaptiveLightSidebar ? "text-navy-500 hover:bg-surface-muted hover:text-navy-900" : "text-white/50 hover:bg-white/[0.04] hover:text-white",
@@ -592,7 +601,7 @@ export default function DashboardShell({ nav: navigationGroups, variant = "custo
                       <p className="truncate text-sm font-semibold text-navy-900">{user?.name}</p>
                       <p className="truncate text-xs text-navy-500">{user?.email}</p>
                       <p className="mt-1.5 inline-flex rounded-md bg-navy-50 px-1.5 py-0.5 text-[11px] font-medium text-navy-600">
-                        {isAdmin ? "Administrator" : `${activeAccount?.name} · ${isOrgMode ? "Organization" : "Personal"}`}
+                        {isAdmin ? "Administrator" : `${viewedCustomer ? displayAccountName : activeAccount?.name} · ${isOrgMode ? "Organization" : "Personal"}`}
                       </p>
                     </div>
 
