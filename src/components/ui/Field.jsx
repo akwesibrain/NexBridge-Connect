@@ -50,7 +50,7 @@ export function Select({ className, children, ...rest }) {
 export function Toggle({ checked, onChange, label }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-      className={cn("inline-flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors",
+      className={cn("relative inline-flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors",
         checked ? "bg-brand-600" : "bg-navy-200")}>
       <span className={cn("h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(16,28,26,.25)] transition-transform", checked && "translate-x-4")} />
       {label && <span className="sr-only">{label}</span>}

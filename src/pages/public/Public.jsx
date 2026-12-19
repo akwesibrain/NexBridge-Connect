@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, Send, ShieldCheck, Code2, Users2, Check, Building2, Hospital, GraduationCap,
-  Landmark, ShoppingBag, CircleDollarSign, CalendarClock, Webhook, FileText, KeyRound, Menu, X,
+  Landmark, ShoppingBag, CircleDollarSign, CalendarClock, Webhook, FileText, KeyRound, Menu, X, Sun, Moon,
 } from "lucide-react";
 import { Logo } from "../../brand/Logo";
 import BootSplash, { useEntrySplash } from "../../components/BootSplash";
 import DeltaFlow from "../../components/DeltaFlow";
 import Button from "../../components/ui/Button";
 import { cn } from "../../lib/cn";
+import { useTheme } from "../../lib/theme.jsx";
 import { PACKAGES } from "../../data/mock";
 import { fmtGhs, fmtInt } from "../../lib/format";
 
@@ -21,6 +22,7 @@ const NAVIGATION_LINKS = [
 
 function TopBar({ onNight = false }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
   return (
     <header className={cn("sticky top-0 z-30 border-b backdrop-blur-md",
       onNight ? "on-night border-white/[0.08] bg-night/85" : "border-line bg-white/85")}>
@@ -32,6 +34,15 @@ function TopBar({ onNight = false }) {
             : <a key={link.label} href={link.href} className={onNight ? "transition hover:text-white" : "transition hover:text-navy-900"}>{link.label}</a>)}
         </nav>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className={cn("grid h-9 w-9 place-items-center rounded-lg transition", onNight ? "text-white/75 hover:bg-white/10 hover:text-white" : "text-navy-600 hover:bg-navy-50 hover:text-navy-900")}
+          >
+            {isDark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
           <Link to="/login" className={cn("hidden px-3 text-[14px] font-medium transition sm:inline", onNight ? "text-white/80 hover:text-white" : "text-navy-700 hover:text-navy-900")}>Sign in</Link>
           <Button as={Link} to="/register" size="sm" variant={onNight ? "gold" : "primary"}>Start sending</Button>
           <button onClick={() => setIsMobileMenuOpen((open) => !open)} aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"} aria-expanded={isMobileMenuOpen}
