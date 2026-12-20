@@ -54,4 +54,22 @@ An original synthesized track, `build/teaser_music.py`, at exactly **120 BPM** (
 
 ## Status
 
-Blocked before the build. The CoDesign engine downloads its fonts and assets from `cdn.img.ly`, and this environment's network policy does not allow that host. The engine fails to start, so no `edit`, `preview` or `export` can run.
+Built and exported with CoDesign (native engine):
+
+- `launch.mp4`: 1080×1920, 20.0 s, H.264 plus AAC music.
+- `poster.png`: the beat-4 proof frame at 8.6 s.
+- `design.imgly`: the editable source.
+- `share-copy.txt`: a one-line post, a two-sentence post and alt text.
+
+The edits are in `build/01-build.js` … `build/04-retime-after-transitions.js`, applied in order.
+
+Changes from the table above:
+
+- Beat 2 accents "SMS" in gold instead of teal, which is too dark to read on night.
+- Headlines and cards enter about 0.25 s after each cut, once the 0.3 s background transition has landed.
+
+Environment notes, for running this again in a cloud session:
+
+- The engine needs `cdn.img.ly`, `gateway.img.ly` and `api.img.ly` allowed.
+- Its Node process needs `NODE_USE_ENV_PROXY=1` to use the proxy.
+- Video export needs `libegl1` plus the GStreamer packages listed in the `@cesdk/node-native` README.
