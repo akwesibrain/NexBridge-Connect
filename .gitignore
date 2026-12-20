@@ -12,3 +12,4 @@ supabase/.temp
 
 # Interrupted local dependency installs
 node_modules.incomplete-*/
+__pycache__/
