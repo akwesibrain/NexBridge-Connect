@@ -1,6 +1,8 @@
 # Sales Training Video — Narration Script
 
-**Video:** `Nexbridge-Sales-Playbook.mp4` (about 4 minutes, 1080p, with voiceover)
+**Videos (about 4 minutes, with voiceover):**
+- `Nexbridge-Sales-Playbook.mp4`: landscape 16:9 (1920×1080), for laptops, TVs and email
+- `Nexbridge-Sales-Playbook-Portrait.mp4`: portrait 9:16 (1080×1920), for phones, WhatsApp and Status
 
 Regenerate after editing `script.json`: see *How to rebuild* at the bottom.
 
@@ -60,4 +62,14 @@ node render_slides.mjs build/slides
 
 ```bash
 python assemble_video.py build Nexbridge-Sales-Playbook.mp4
+```
+
+Portrait version (reuses the same voice audio):
+
+```bash
+node render_slides.mjs build/slides_portrait --portrait
+```
+
+```bash
+python assemble_video.py build Nexbridge-Sales-Playbook-Portrait.mp4 slides_portrait
 ```

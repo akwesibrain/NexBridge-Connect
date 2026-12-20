@@ -1,5 +1,6 @@
 // Renders one 1920x1080 PNG per beat of script.json, styled with the Nexbridge "Volta & Gold" palette.
-// Usage: node render_slides.mjs <output_dir>
+// Usage: node render_slides.mjs <output_dir> [--portrait]
+//   --portrait renders 1080x1920 (9:16) slides for phones instead of 1920x1080.
 import { readFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,8 @@ const { chromium } = require("playwright");
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const videoScript = JSON.parse(readFileSync(join(scriptDirectory, "script.json"), "utf8"));
 const slideOutputDirectory = process.argv[2];
+const isPortrait = process.argv.includes("--portrait");
+const slideViewport = isPortrait ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
 mkdirSync(slideOutputDirectory, { recursive: true });
 
 const escapeHtml = (text) =>
@@ -51,7 +54,7 @@ const layoutRenderers = {
         const [lead, detail] = itemText.split(" — ");
         return `<div class="${itemStateClass(itemIndex, revealCount)} row">
           <div class="chip">${scene.numbered ? itemIndex + 1 : "&#9679;"}</div>
-          <div class="rowtext"><b>${escapeHtml(lead)}</b>${detail ? `<span> — ${escapeHtml(detail)}</span>` : ""}</div>
+          <div class="rowtext"><b>${escapeHtml(lead)}</b>${detail ? `<span class="dash"> — </span><span class="detail">${escapeHtml(detail)}</span>` : ""}</div>
         </div>`;
       }).join("")}
     </div>`,
@@ -178,6 +181,33 @@ const sharedStyles = `
   .recapitem { display: flex; align-items: center; gap: 30px; padding: 30px 36px; border-radius: 22px; font-size: 44px; font-weight: 600;
     background: rgba(255,255,255,.05); border: 2px solid rgba(255,255,255,.08); }
   .check { flex: none; width: 64px; height: 64px; border-radius: 50%; background: #e9a52c; display: grid; place-items: center; }
+
+  /* Portrait (9:16): stack every multi-column layout and vertically centre the content block. */
+  body.portrait { width: 1080px; height: 1920px; }
+  .portrait .frame { padding: 230px 80px 150px; display: flex; flex-direction: column; justify-content: center; }
+  .portrait .frame > .kicker { align-self: flex-start; }
+  .portrait .brand { top: 80px; left: 80px; }
+  .portrait .progress { left: 80px; right: 80px; bottom: 80px; }
+  .portrait h1 { font-size: 84px; margin: 28px 0 56px; }
+  .portrait .hero { font-size: 104px; }
+  .portrait .sub { font-size: 40px; max-width: 860px; line-height: 1.35; }
+  .portrait .row { align-items: flex-start; font-size: 38px; line-height: 1.35; padding: 30px 32px; }
+  .portrait .rowtext .dash { display: none; }
+  .portrait .rowtext .detail { display: block; margin-top: 6px; }
+  .portrait .contrast, .portrait .cards, .portrait .steps, .portrait .recap { grid-template-columns: 1fr; gap: 30px; margin-top: 0; }
+  .portrait .panel { min-height: 0; padding: 50px; }
+  .portrait .card, .portrait .step { min-height: 0; padding: 40px 44px; }
+  .portrait .divider { margin: 24px 0; }
+  .portrait .step { display: grid; grid-template-columns: 96px 1fr; column-gap: 34px; align-items: start; }
+  .portrait .stepnum { margin: 0; grid-row: span 2; }
+  .portrait .thead { display: none; }
+  .portrait .trow { grid-template-columns: 1fr auto; row-gap: 14px; padding: 34px 40px; font-size: 34px; }
+  .portrait .trow > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .portrait .trow > :nth-child(2) { grid-column: 1; grid-row: 2; color: rgba(255,255,255,.7); }
+  .portrait .trow > :nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; font-size: 44px; }
+  .portrait .trow > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; color: rgba(255,255,255,.7); }
+  .portrait .trow > :nth-child(4)::after { content: " per SMS"; }
+  .portrait .trow > :nth-child(5) { grid-column: 1 / span 2; grid-row: 3; }
 `;
 
 function buildSlideHtml(scene, sceneIndex, revealCount) {
@@ -186,7 +216,7 @@ function buildSlideHtml(scene, sceneIndex, revealCount) {
   const progressBar = Array.from({ length: totalScenes }, (_, barIndex) =>
     `<div class="${barIndex < sceneIndex ? "done" : barIndex === sceneIndex ? "current" : ""}"></div>`).join("");
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${sharedStyles}</style></head><body>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${sharedStyles}</style></head><body class="${isPortrait ? "portrait" : ""}">
     <div class="grid"></div>
     ${isFullBleedLayout ? "" : `<div class="brand">${brandMarkSvg(52)}<div>Nexbridge<span> Connect</span></div></div>`}
     <div class="frame">${layoutRenderers[scene.layout](scene, revealCount)}</div>
@@ -195,7 +225,7 @@ function buildSlideHtml(scene, sceneIndex, revealCount) {
 }
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: slideViewport, deviceScaleFactor: 1 });
 
 for (const [sceneIndex, scene] of videoScript.scenes.entries()) {
   for (const [beatIndex, beat] of scene.beats.entries()) {

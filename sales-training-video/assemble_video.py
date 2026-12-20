@@ -1,7 +1,7 @@
 """Combine the beat slides and narration into one MP4 with cross-fades between slides.
 
-Usage: python assemble_video.py <build_dir> <output_mp4>
-Expects <build_dir>/slides/beat_SS_BB.png and <build_dir>/audio/{beat_SS_BB.wav, timings.json}.
+Usage: python assemble_video.py <build_dir> <output_mp4> [slides_folder_name]
+Expects <build_dir>/<slides_folder_name>/beat_SS_BB.png (folder defaults to "slides") and <build_dir>/audio/{beat_SS_BB.wav, timings.json}.
 """
 
 import json
@@ -19,6 +19,7 @@ FRAMES_PER_SECOND = 30
 def main():
     build_directory = Path(sys.argv[1])
     output_video_path = Path(sys.argv[2])
+    slides_folder_name = sys.argv[3] if len(sys.argv) > 3 else "slides"
     beat_timings = json.loads((build_directory / "audio" / "timings.json").read_text())
 
     # Each beat occupies a "segment": its speech plus a pause (longer at the end of a scene).
@@ -31,7 +32,7 @@ def main():
         pause_seconds = PAUSE_AFTER_SCENE_SECONDS if is_last_beat_of_scene else PAUSE_AFTER_BEAT_SECONDS
         lead_in_seconds = LEAD_IN_SECONDS if timing_index == 0 else 0.0
         segments.append({
-            "slide": build_directory / "slides" / f"beat_{timing['scene']:02d}_{timing['beat']:02d}.png",
+            "slide": build_directory / slides_folder_name / f"beat_{timing['scene']:02d}_{timing['beat']:02d}.png",
             "audio": Path(timing["audio"]),
             "lead_in": lead_in_seconds,
             "length": lead_in_seconds + timing["duration"] + pause_seconds,
