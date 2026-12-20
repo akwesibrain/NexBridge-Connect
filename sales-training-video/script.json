@@ -1,0 +1,411 @@
+{
+  "title": "Sell More with Nexbridge Connect",
+  "voice": "am_michael",
+  "speechSpeed": 1.0,
+  "scenes": [
+    {
+      "layout": "title",
+      "kicker": "Sales Team Playbook",
+      "heading": "Sell More with Nexbridge Connect",
+      "subheading": "Six moves that turn conversations into closed deals",
+      "moves": [
+        "Right customers",
+        "Sell results",
+        "Ask first",
+        "Bundle ladder",
+        "Objections",
+        "Demo & grow"
+      ],
+      "beats": [
+        {
+          "say": "Hi team. This short video is about one thing: helping every one of us close more deals with Nexbridge Connect."
+        },
+        {
+          "say": "We'll cover six practical moves you can start using today. Let's get into it."
+        }
+      ]
+    },
+    {
+      "layout": "industries",
+      "kicker": "Move 01",
+      "heading": "Call the right customers",
+      "intro": "Everyone who needs to reach people fast is a prospect.",
+      "items": [
+        {
+          "icon": "graduation-cap",
+          "name": "Schools & universities",
+          "detail": "Fee reminders, results, PTA notices",
+          "sms": "Term 2 fees due Friday"
+        },
+        {
+          "icon": "landmark",
+          "name": "Banks, microfinance & fintechs",
+          "detail": "Alerts, OTPs, loan reminders",
+          "sms": "Your OTP is 482 913"
+        },
+        {
+          "icon": "heart-pulse",
+          "name": "Hospitals & clinics",
+          "detail": "Appointment reminders that cut no-shows",
+          "sms": "Appointment: Tue 9:00 AM"
+        },
+        {
+          "icon": "church",
+          "name": "Churches & NGOs",
+          "detail": "Events, giving, community updates",
+          "sms": "Harvest service this Sunday"
+        },
+        {
+          "icon": "shopping-bag",
+          "name": "Retail & SMEs",
+          "detail": "Promotions that bring customers back",
+          "sms": "Weekend sale: 20% off"
+        }
+      ],
+      "beats": [
+        {
+          "say": "Move one. Call the right customers. Every organisation that needs to reach people quickly is a prospect, but some need us more than others.",
+          "reveal": 0
+        },
+        {
+          "say": "Schools and universities send fee reminders, results and P T A notices every single term.",
+          "reveal": 1
+        },
+        {
+          "say": "Banks, microfinance companies and fintechs need instant alerts, one-time passwords and loan reminders.",
+          "reveal": 2
+        },
+        {
+          "say": "Hospitals and clinics use appointment reminders to cut no-shows.",
+          "reveal": 3
+        },
+        {
+          "say": "Churches and N G Os keep their communities informed about events and giving.",
+          "reveal": 4
+        },
+        {
+          "say": "And retailers and small businesses use promotions to bring customers back through the door. Build your call list around these five groups first.",
+          "reveal": 5
+        }
+      ]
+    },
+    {
+      "layout": "outcome",
+      "kicker": "Move 02",
+      "heading": "Sell the result, not the SMS",
+      "leftLabel": "Don't say",
+      "leftText": "“We sell bulk SMS.”",
+      "rightLabel": "Say",
+      "rightText": "“We help you collect school fees faster.”",
+      "phoneNotifications": [
+        {
+          "sender": "St. Mary's School",
+          "text": "Dear Parent, Term 2 fees are due this Friday. Pay easily with Mobile Money.",
+          "cue": "collect school fees faster"
+        },
+        {
+          "sender": "Ridge Family Clinic",
+          "text": "Reminder: your appointment is tomorrow at 9:00 AM. Reply 1 to confirm.",
+          "cue": "your clinic"
+        },
+        {
+          "sender": "Kumasi Styles",
+          "text": "We miss you! Enjoy 15% off your next visit this weekend.",
+          "cue": "your shop"
+        }
+      ],
+      "beats": [
+        {
+          "say": "Move two. Sell the result, not the S M S. Nobody wakes up wanting to buy text messages.",
+          "reveal": 0
+        },
+        {
+          "say": "So don't open with: we sell bulk S M S.",
+          "reveal": 1
+        },
+        {
+          "say": "Open with the outcome they care about. We help you collect school fees faster. We help your clinic fill every appointment slot. We help your shop bring back last month's customers. Talk about their money, their time and their customers.",
+          "reveal": 2
+        }
+      ]
+    },
+    {
+      "layout": "questions",
+      "kicker": "Move 03",
+      "heading": "Ask before you pitch",
+      "intro": "Great discovery turns a quick sale into a big sale.",
+      "items": [
+        {
+          "question": "How do you reach your customers today?",
+          "insight": "Tells you who you're replacing",
+          "insightCue": "This tells you who"
+        },
+        {
+          "question": "How many people do you message in a month?",
+          "insight": "Tells you which bundle fits",
+          "insightCue": "This tells you which"
+        },
+        {
+          "question": "What does a missed message cost you?",
+          "insight": "Makes our price look small",
+          "insightCue": "our price suddenly"
+        }
+      ],
+      "beats": [
+        {
+          "say": "Move three. Ask before you pitch. Great discovery is what separates a quick sale from a big sale. Ask three questions.",
+          "reveal": 0
+        },
+        {
+          "say": "First: how do you reach your customers today? This tells you who you're replacing.",
+          "reveal": 1
+        },
+        {
+          "say": "Second: how many people do you message in a month? This tells you which bundle fits.",
+          "reveal": 2
+        },
+        {
+          "say": "Third: what does a missed message cost you? A missed fee reminder or a forgotten appointment has a real price. When the customer says that number out loud, our price suddenly looks small.",
+          "reveal": 3
+        }
+      ]
+    },
+    {
+      "layout": "ladder",
+      "kicker": "Move 04",
+      "heading": "Sell up the bundle ladder",
+      "rows": [
+        {
+          "name": "Bronze",
+          "units": "6,000",
+          "price": "150",
+          "perSms": "2.50",
+          "barHeight": 0.28,
+          "note": "Starter"
+        },
+        {
+          "name": "Silver",
+          "units": "28,000",
+          "price": "650",
+          "perSms": "2.32",
+          "barHeight": 0.48,
+          "note": "Most popular",
+          "noteCue": "most popular"
+        },
+        {
+          "name": "Gold",
+          "units": "110,000",
+          "price": "2,400",
+          "perSms": "2.18",
+          "barHeight": 0.72,
+          "savings": 350,
+          "savingsCue": "three hundred and fifty"
+        },
+        {
+          "name": "Platinum",
+          "units": "200,000",
+          "price": "4,200",
+          "perSms": "2.10",
+          "barHeight": 1.0,
+          "savings": 800,
+          "savingsCue": "eight hundred"
+        }
+      ],
+      "beats": [
+        {
+          "say": "Move four. Sell up the bundle ladder. Our four bundles get cheaper per message the bigger they get.",
+          "reveal": 0
+        },
+        {
+          "say": "Bronze is our starter: six thousand messages for one hundred and fifty cedis.",
+          "reveal": 1
+        },
+        {
+          "say": "Silver is our most popular bundle, with priority delivery and three sender I Ds.",
+          "reveal": 2
+        },
+        {
+          "say": "Gold gives a hundred and ten thousand messages and full A P I access. Bought as Bronze, that volume would cost about three hundred and fifty cedis more.",
+          "reveal": 3
+        },
+        {
+          "say": "And Platinum saves around eight hundred cedis, with a dedicated account manager and a ninety nine point nine percent uptime guarantee. Once you know their monthly volume, always show the next bundle up, and do the savings maths with them.",
+          "reveal": 4
+        }
+      ],
+      "perSmsDrop": "16%"
+    },
+    {
+      "layout": "objections",
+      "kicker": "Move 05",
+      "heading": "Handle the big three objections",
+      "cards": [
+        {
+          "icon": "message-circle",
+          "q": "“WhatsApp is free.”",
+          "a": "SMS reaches every phone — no data, no app, no smartphone needed."
+        },
+        {
+          "icon": "wallet",
+          "q": "“It's too expensive.”",
+          "a": "About 2 pesewas a message vs. the cost of one missed payment."
+        },
+        {
+          "icon": "shield-check",
+          "q": "“We already have a provider.”",
+          "a": "Live delivery reports, failover routes, local support. Run a side-by-side test."
+        }
+      ],
+      "beats": [
+        {
+          "say": "Move five. Handle the big three objections. You will hear these every week, so have your answers ready.",
+          "reveal": 0
+        },
+        {
+          "say": "WhatsApp is free. Yes, but S M S reaches every phone in Ghana. No data bundle, no app, and no smartphone needed. It's the one channel that reaches everybody.",
+          "reveal": 1
+        },
+        {
+          "say": "It's too expensive. We're talking about two pesewas a message. Compare that to the cost of one missed fee payment or one empty appointment slot.",
+          "reveal": 2
+        },
+        {
+          "say": "We already have a provider. Great. Offer a side-by-side test. Our live delivery reports, failover routes and local support usually speak for themselves.",
+          "reveal": 3
+        }
+      ]
+    },
+    {
+      "layout": "demo",
+      "kicker": "Move 06",
+      "heading": "Demo live, then grow the account",
+      "steps": [
+        {
+          "icon": "smartphone",
+          "title": "Demo in 10 minutes",
+          "text": "Send a test message to their own phone"
+        },
+        {
+          "icon": "trending-up",
+          "title": "Review the first campaign",
+          "text": "Walk them through the delivery report"
+        },
+        {
+          "icon": "users",
+          "title": "Expand & ask for referrals",
+          "text": "More sender IDs, API access, bigger bundle"
+        }
+      ],
+      "sampleReport": {
+        "sent": 2450,
+        "delivered": 2401,
+        "failed": 49
+      },
+      "growthChips": [
+        {
+          "label": "Sender IDs",
+          "cue": "extra sender"
+        },
+        {
+          "label": "API access",
+          "cue": "A P I access"
+        },
+        {
+          "label": "Next bundle up",
+          "cue": "next bundle up"
+        },
+        {
+          "label": "Referrals",
+          "cue": "who else"
+        }
+      ],
+      "beats": [
+        {
+          "say": "Move six. Demo live, then grow the account.",
+          "reveal": 0
+        },
+        {
+          "say": "Keep your demo to ten minutes, and send a real test message to the customer's own phone while you're sitting with them. When their phone buzzes, the sale gets real.",
+          "reveal": 1
+        },
+        {
+          "say": "After their first campaign, call back and walk them through the delivery report. Show them exactly how many people they reached.",
+          "reveal": 2
+        },
+        {
+          "say": "Then grow the account. Suggest extra sender I Ds, A P I access, or the next bundle up, and always ask: who else do you know who needs to reach their customers?",
+          "reveal": 3
+        }
+      ],
+      "testMessageCue": "send a real test message",
+      "buzzCue": "When their phone buzzes"
+    },
+    {
+      "layout": "recap",
+      "kicker": "Recap",
+      "heading": "Six moves. Every call.",
+      "items": [
+        {
+          "text": "Call the right customers",
+          "cue": "Call the right customers"
+        },
+        {
+          "text": "Sell the result",
+          "cue": "Sell the result"
+        },
+        {
+          "text": "Ask before you pitch",
+          "cue": "Ask before you pitch"
+        },
+        {
+          "text": "Sell up the ladder",
+          "cue": "Sell up the bundle ladder"
+        },
+        {
+          "text": "Handle objections",
+          "cue": "Handle the big three"
+        },
+        {
+          "text": "Demo live, then grow",
+          "cue": "And demo live"
+        }
+      ],
+      "beats": [
+        {
+          "say": "Let's recap. Call the right customers. Sell the result, not the S M S. Ask before you pitch. Sell up the bundle ladder. Handle the big three objections. And demo live, then grow every account.",
+          "reveal": 6
+        }
+      ]
+    },
+    {
+      "layout": "outro",
+      "kicker": "Your challenge",
+      "heading": "Connect. Communicate. Deliver.",
+      "subheading": "Pick one move and use it on your very next call.",
+      "beats": [
+        {
+          "say": "Here's your challenge: pick one of these moves and use it on your very next call. Connect. Communicate. Deliver. Now let's go close some deals."
+        }
+      ],
+      "subheadingCue": "pick one",
+      "taglineWords": [
+        {
+          "text": "Connect.",
+          "cue": "Connect."
+        },
+        {
+          "text": "Communicate.",
+          "cue": "Communicate."
+        },
+        {
+          "text": "Deliver.",
+          "cue": "Deliver."
+        }
+      ],
+      "cta": {
+        "text": "Now let's go close some deals.",
+        "cue": "Now let's go"
+      }
+    }
+  ]
+}
