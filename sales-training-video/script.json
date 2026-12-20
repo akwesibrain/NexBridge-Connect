@@ -1,0 +1,143 @@
+{
+  "title": "Sell More with Nexbridge Connect",
+  "voice": "af_heart",
+  "speechSpeed": 1.0,
+  "scenes": [
+    {
+      "layout": "title",
+      "kicker": "Sales Team Playbook",
+      "heading": "Sell More with Nexbridge Connect",
+      "subheading": "Six moves that turn conversations into closed deals",
+      "beats": [
+        { "say": "Hi team. This short video is about one thing: helping every one of us close more deals with Nexbridge Connect." },
+        { "say": "We'll cover six practical moves you can start using today. Let's get into it." }
+      ]
+    },
+    {
+      "layout": "bullets",
+      "kicker": "Move 1",
+      "heading": "Call the right customers",
+      "items": [
+        "Schools & universities — fee reminders, results, PTA notices",
+        "Banks, microfinance & fintechs — alerts, OTPs, loan reminders",
+        "Hospitals & clinics — appointment reminders, cut no-shows",
+        "Churches & NGOs — events, giving, community updates",
+        "Retail & SMEs — promotions that bring customers back"
+      ],
+      "beats": [
+        { "say": "Move one. Call the right customers. Every organisation that needs to reach people quickly is a prospect, but some need us more than others.", "reveal": 0 },
+        { "say": "Schools and universities send fee reminders, results and P T A notices every single term.", "reveal": 1 },
+        { "say": "Banks, microfinance companies and fintechs need instant alerts, one-time passwords and loan reminders.", "reveal": 2 },
+        { "say": "Hospitals and clinics use appointment reminders to cut no-shows.", "reveal": 3 },
+        { "say": "Churches and N G Os keep their communities informed about events and giving.", "reveal": 4 },
+        { "say": "And retailers and small businesses use promotions to bring customers back through the door. Build your call list around these five groups first.", "reveal": 5 }
+      ]
+    },
+    {
+      "layout": "contrast",
+      "kicker": "Move 2",
+      "heading": "Sell the result, not the SMS",
+      "leftLabel": "Don't say",
+      "leftText": "\u201cWe sell bulk SMS.\u201d",
+      "rightLabel": "Say",
+      "rightText": "\u201cWe help you collect school fees faster.\u201d",
+      "beats": [
+        { "say": "Move two. Sell the result, not the S M S. Nobody wakes up wanting to buy text messages.", "reveal": 0 },
+        { "say": "So don't open with: we sell bulk S M S.", "reveal": 1 },
+        { "say": "Open with the outcome they care about. We help you collect school fees faster. We help your clinic fill every appointment slot. We help your shop bring back last month's customers. Talk about their money, their time and their customers.", "reveal": 2 }
+      ]
+    },
+    {
+      "layout": "bullets",
+      "kicker": "Move 3",
+      "heading": "Ask before you pitch",
+      "numbered": true,
+      "items": [
+        "How do you reach your customers today?",
+        "How many people do you message in a month?",
+        "What does a missed message cost you?"
+      ],
+      "beats": [
+        { "say": "Move three. Ask before you pitch. Great discovery is what separates a quick sale from a big sale. Ask three questions.", "reveal": 0 },
+        { "say": "First: how do you reach your customers today? This tells you who you're replacing.", "reveal": 1 },
+        { "say": "Second: how many people do you message in a month? This tells you which bundle fits.", "reveal": 2 },
+        { "say": "Third: what does a missed message cost you? A missed fee reminder or a forgotten appointment has a real price. When the customer says that number out loud, our price suddenly looks small.", "reveal": 3 }
+      ]
+    },
+    {
+      "layout": "pricing",
+      "kicker": "Move 4",
+      "heading": "Sell up the bundle ladder",
+      "rows": [
+        { "name": "Bronze", "units": "6,000 SMS", "price": "GH\u20b5 150", "perSms": "2.50 p", "note": "Starter" },
+        { "name": "Silver", "units": "28,000 SMS", "price": "GH\u20b5 650", "perSms": "2.32 p", "note": "Most popular" },
+        { "name": "Gold", "units": "110,000 SMS", "price": "GH\u20b5 2,400", "perSms": "2.18 p", "note": "Saves GH\u20b5 350" },
+        { "name": "Platinum", "units": "200,000 SMS", "price": "GH\u20b5 4,200", "perSms": "2.10 p", "note": "Saves GH\u20b5 800" }
+      ],
+      "beats": [
+        { "say": "Move four. Sell up the bundle ladder. Our four bundles get cheaper per message the bigger they get.", "reveal": 0 },
+        { "say": "Bronze is our starter: six thousand messages for one hundred and fifty cedis.", "reveal": 1 },
+        { "say": "Silver is our most popular bundle, with priority delivery and three sender I Ds.", "reveal": 2 },
+        { "say": "Gold gives a hundred and ten thousand messages and full A P I access. Bought as Bronze, that volume would cost about three hundred and fifty cedis more.", "reveal": 3 },
+        { "say": "And Platinum saves around eight hundred cedis, with a dedicated account manager and a ninety nine point nine percent uptime guarantee. Once you know their monthly volume, always show the next bundle up, and do the savings maths with them.", "reveal": 4 }
+      ]
+    },
+    {
+      "layout": "objections",
+      "kicker": "Move 5",
+      "heading": "Handle the big three objections",
+      "cards": [
+        { "q": "\u201cWhatsApp is free.\u201d", "a": "SMS reaches every phone \u2014 no data, no app, no smartphone needed." },
+        { "q": "\u201cIt's too expensive.\u201d", "a": "About 2 pesewas a message vs. the cost of one missed payment." },
+        { "q": "\u201cWe already have a provider.\u201d", "a": "Live delivery reports, failover routes, local support. Run a side-by-side test." }
+      ],
+      "beats": [
+        { "say": "Move five. Handle the big three objections. You will hear these every week, so have your answers ready.", "reveal": 0 },
+        { "say": "WhatsApp is free. Yes, but S M S reaches every phone in Ghana. No data bundle, no app, and no smartphone needed. It's the one channel that reaches everybody.", "reveal": 1 },
+        { "say": "It's too expensive. We're talking about two pesewas a message. Compare that to the cost of one missed fee payment or one empty appointment slot.", "reveal": 2 },
+        { "say": "We already have a provider. Great. Offer a side-by-side test. Our live delivery reports, failover routes and local support usually speak for themselves.", "reveal": 3 }
+      ]
+    },
+    {
+      "layout": "steps",
+      "kicker": "Move 6",
+      "heading": "Demo live, then grow the account",
+      "steps": [
+        { "title": "Demo in 10 minutes", "text": "Send a test message to their own phone" },
+        { "title": "Check the first campaign", "text": "Walk them through the delivery report" },
+        { "title": "Expand & ask for referrals", "text": "More sender IDs, API access, bigger bundle" }
+      ],
+      "beats": [
+        { "say": "Move six. Demo live, then grow the account.", "reveal": 0 },
+        { "say": "Keep your demo to ten minutes, and send a real test message to the customer's own phone while you're sitting with them. When their phone buzzes, the sale gets real.", "reveal": 1 },
+        { "say": "After their first campaign, call back and walk them through the delivery report. Show them exactly how many people they reached.", "reveal": 2 },
+        { "say": "Then grow the account. Suggest extra sender I Ds, A P I access, or the next bundle up, and always ask: who else do you know who needs to reach their customers?", "reveal": 3 }
+      ]
+    },
+    {
+      "layout": "recap",
+      "kicker": "Recap",
+      "heading": "Six moves. Every call.",
+      "items": [
+        "Call the right customers",
+        "Sell the result",
+        "Ask before you pitch",
+        "Sell up the ladder",
+        "Handle objections",
+        "Demo live, then grow"
+      ],
+      "beats": [
+        { "say": "Let's recap. Call the right customers. Sell the result, not the S M S. Ask before you pitch. Sell up the bundle ladder. Handle the big three objections. And demo live, then grow every account.", "reveal": 6 }
+      ]
+    },
+    {
+      "layout": "outro",
+      "kicker": "Let's go",
+      "heading": "Connect. Communicate. Deliver.",
+      "subheading": "Pick one move and use it on your very next call.",
+      "beats": [
+        { "say": "Here's your challenge: pick one of these moves and use it on your very next call. Connect. Communicate. Deliver. Now let's go close some deals." }
+      ]
+    }
+  ]
+}
